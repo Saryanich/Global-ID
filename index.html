@@ -2513,6 +2513,7 @@
             if (!currentUserData) {
                 const globalId = await reserveUniqueGlobalId(user.uid, user.email || '');
                 await setDoc(doc(db, "users", user.uid), {
+                    uid: user.uid,
                     email: user.email,
                     globalId: globalId,
                     createdAt: serverTimestamp(),
