@@ -1823,26 +1823,54 @@
         // ==================== СТАНДАРТНОЕ ПОДТВЕРЖДЕНИЕ ПОЧТЫ ====================
         const PENDING_UNLOCK_EMAIL_KEY = 'itglobal_pending_unlock_email_v2';
 
+        let verificationResendUntil = 0;
+        let verificationResendTimer = null;
+        function updateVerificationResendButton() {
+            const button = document.querySelector('#emailVerificationMode button[onclick="resendEmailVerification()"]');
+            if (!button) return;
+            const seconds = Math.max(0, Math.ceil((verificationResendUntil - Date.now()) / 1000));
+            button.disabled = seconds > 0;
+            button.textContent = seconds > 0 ? '📩 Повторная отправка через ' + seconds + ' сек.' : '📩 Отправить письмо ещё раз';
+            if (!seconds && verificationResendTimer) {
+                clearInterval(verificationResendTimer);
+                verificationResendTimer = null;
+            }
+        }
+        function startVerificationResendCooldown(seconds = 60) {
+            verificationResendUntil = Date.now() + seconds * 1000;
+            if (verificationResendTimer) clearInterval(verificationResendTimer);
+            updateVerificationResendButton();
+            verificationResendTimer = setInterval(updateVerificationResendButton, 1000);
+        }
+        function verificationErrorMessage(error) {
+            if (error?.code === 'auth/too-many-requests') return 'Firebase временно ограничил отправку писем. Подождите несколько минут; повторные нажатия не ускорят доставку.';
+            if (error?.code === 'auth/network-request-failed') return 'Нет соединения с сервером отправки. Проверьте интернет и попробуйте позже.';
+            if (error?.code === 'auth/quota-exceeded') return 'Достигнут дневной лимит отправки писем. Попробуйте позже.';
+            if (error?.code === 'auth/invalid-email') return 'Адрес электронной почты указан некорректно.';
+            return 'Не удалось отправить письмо. Проверьте адрес и подключение, затем попробуйте ещё раз.';
+        }
         async function sendVerificationEmail(user) {
             if (!user?.email) {
                 showScreen('emailVerificationMode');
                 showMessage('emailVerificationMessage', 'Не удалось определить email аккаунта. Войдите по своему паролю и повторите попытку.', true);
                 return false;
             }
+            if (Date.now() < verificationResendUntil) {
+                updateVerificationResendButton();
+                return false;
+            }
             try {
-                // Use Firebase's built-in verification email and default action handler.
-                // No continue URL, custom mail gateway, passwordless login or extra domain setup.
                 await sendEmailVerification(user);
+                startVerificationResendCooldown(60);
                 document.getElementById('verificationEmail').textContent = user.email;
                 showScreen('emailVerificationMode');
-                showMessage('emailVerificationMessage', 'Письмо подтверждения отправлено на ' + user.email + '. Откройте письмо, нажмите «Подтвердить адрес электронной почты», затем вернитесь сюда.', false);
+                showMessage('emailVerificationMessage', 'Письмо отправлено на ' + user.email + '. Проверьте «Входящие» и «Спам». После подтверждения вернитесь сюда и нажмите «Проверить подтверждение».', false);
                 return true;
             } catch (error) {
                 console.error('Ошибка отправки письма подтверждения:', error);
+                if (error?.code === 'auth/too-many-requests') startVerificationResendCooldown(120);
                 showScreen('emailVerificationMode');
-                showMessage('emailVerificationMessage', error?.code === 'auth/too-many-requests'
-                    ? 'Слишком много запросов. Подождите немного и попробуйте ещё раз.'
-                    : 'Не удалось отправить письмо. Проверьте подключение и нажмите «Отправить письмо ещё раз».', true);
+                showMessage('emailVerificationMessage', verificationErrorMessage(error), true);
                 return false;
             }
         }
@@ -2056,7 +2084,7 @@
 
         // ==================== РЕГИСТРАЦИЯ ====================
         window.register = async () => {
-            const email = document.getElementById('regEmail').value.trim();
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
             const password = document.getElementById('regPassword').value;
             const confirm = document.getElementById('regConfirm').value;
 
@@ -2082,7 +2110,12 @@
                 await authPersistenceReady;
                 registrationInProgress = true;
                 const userCred = await createUserWithEmailAndPassword(auth, email, password);
-                setRegistrationProgress(35, 'Создаём защищённый профиль');
+                // Start delivery immediately; do not make the user wait for Firestore profile setup.
+                // Delivery runs in parallel with Global ID creation and is never retried automatically.
+                const verificationDelivery = sendEmailVerification(userCred.user)
+                    .then(() => ({ ok: true }))
+                    .catch(error => ({ ok: false, error }));
+                setRegistrationProgress(35, 'Создаём защищённый профиль и отправляем письмо');
                 const registrationDevice = {
                     deviceToken: getSharedDeviceToken(),
                     fingerprint: deviceFingerprint,
@@ -2135,9 +2168,11 @@
                 }
                 if (!globalId) throw new Error('Не удалось создать свободный Global ID. Повторите регистрацию.');
                 registrationProfileCreated = true;
-                setRegistrationProgress(82, 'Подготавливаем подтверждение почты');
-                await sendEmailVerification(userCred.user);
-                setRegistrationProgress(100, 'Готово! Остался один шаг');
+                setRegistrationProgress(82, 'Проверяем отправку письма');
+                const verificationResult = await verificationDelivery;
+                if (verificationResult.ok) startVerificationResendCooldown(60);
+                else console.warn('Письмо подтверждения пока не отправлено:', verificationResult.error);
+                setRegistrationProgress(100, verificationResult.ok ? 'Готово! Остался один шаг' : 'Профиль создан. Требуется повторная отправка письма');
 
                 // The profile now exists and explicitly starts unlocked. Mark this UID as
                 // handled before releasing the observer, then open the profile directly.
@@ -2145,6 +2180,9 @@
                 registrationInProgress = false;
                 document.getElementById('verificationEmail').textContent = email;
                 showScreen('emailVerificationMode');
+                showMessage('emailVerificationMessage', verificationResult.ok
+                    ? 'Письмо отправлено на ' + email + '. Проверьте «Входящие» и «Спам», затем подтвердите адрес.'
+                    : verificationErrorMessage(verificationResult.error) + ' Ваш Global ID уже создан; можно запросить письмо повторно после паузы.', !verificationResult.ok);
             } catch (error) {
                 registrationInProgress = false;
                 // If Auth succeeded but profile setup failed, don't leave a half-created
@@ -2165,7 +2203,7 @@
                 let msg = error?.code === 'permission-denied'
                     ? 'Firebase Rules запретили создать профиль. Аккаунт не был зарегистрирован; проверьте разрешение create для users/{uid} и global_ids/{globalId}.'
                     : (error?.message || 'Ошибка регистрации');
-                if (error.code === 'auth/email-already-in-use') msg = 'Email уже используется';
+                if (error.code === 'auth/email-already-in-use') msg = 'Этот адрес уже зарегистрирован. Войдите в существующий аккаунт или восстановите пароль. Второй аккаунт на эту почту создать нельзя.';
                 else if (error.code === 'auth/invalid-email') msg = 'Некорректный email';
                 else if (error.code === 'auth/weak-password') msg = 'Слабый пароль';
                 showMessage('authMessage', msg, true);
