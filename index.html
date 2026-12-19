@@ -950,6 +950,7 @@
         });
 
         // ==================== СОСТОЯНИЕ ====================
+        let loginInProgress = false;
         let currentUser = null;
         let currentUserData = null;
         let pendingUser = null;
@@ -1877,6 +1878,7 @@
 
         // ==================== ВХОД ====================
         window.login = async () => {
+            if (loginInProgress) return;
             const rawIdentifier = document.getElementById('loginIdentifier').value;
             const identifier = rawIdentifier.trim().replace(/\s+/g, '');
             const password = document.getElementById('loginPassword').value;
@@ -1886,9 +1888,11 @@
                 return;
             }
 
-            await getDeviceInfo();
-
+            loginInProgress = true;
+            const loginButton = document.querySelector('#loginMode button[onclick="login()"]');
+            if (loginButton) loginButton.disabled = true;
             try {
+                await getDeviceInfo();
                 let email = identifier;
                 if (!identifier.includes('@')) {
                     if (!/^[0-9a-zA-Z]{22}$/.test(identifier)) {
@@ -2003,6 +2007,9 @@
                 else if (error.code === 'unavailable') msg = 'Firestore временно недоступен. Проверьте соединение и повторите вход.';
                 else if (error.code === 'deadline-exceeded') msg = 'База данных не ответила вовремя. Повторите попытку.';
                 showMessage('authMessage', msg, true);
+            } finally {
+                loginInProgress = false;
+                if (loginButton) loginButton.disabled = false;
             }
         };
 
