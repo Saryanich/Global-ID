@@ -953,6 +953,9 @@
 
         // ==================== СОСТОЯНИЕ ====================
         let loginInProgress = false;
+        let deviceRecoveryLinkInProgress = false;
+        let deviceRecoveryVerifiedUid = null;
+        let deviceRecoveryFinalizePromise = null;
         let currentUser = null;
         let currentUserData = null;
         let pendingUser = null;
@@ -1651,25 +1654,86 @@
                 showMessage('authMessage', 'Для подтверждения ссылки необходимо ввести email аккаунта.', true);
                 return;
             }
+            deviceRecoveryLinkInProgress = true;
             try {
-                localStorage.setItem(DEVICE_RECOVERY_EMAIL_KEY, email);
-                localStorage.setItem(DEVICE_RECOVERY_STARTED_KEY, String(Date.now()));
-                await signInWithEmailLink(auth, email, window.location.href);
-                // Перезагрузка гарантирует обработку маркера даже если пользователь
-                // уже был авторизован в этом браузере.
-                window.location.replace(window.location.pathname);
-                return;
-            } catch (error) {
+                const credential = await signInWithEmailLink(auth, email, window.location.href);
+                deviceRecoveryVerifiedUid = credential.user.uid;
+                deviceRecoveryLinkInProgress = false;
                 localStorage.removeItem(DEVICE_RECOVERY_EMAIL_KEY);
-                localStorage.removeItem(DEVICE_RECOVERY_STARTED_KEY);
+                try { history.replaceState({}, document.title, window.location.pathname); } catch {}
+                await finalizeEmailDeviceRecovery(credential.user);
+            } catch (error) {
+                deviceRecoveryLinkInProgress = false;
+                deviceRecoveryVerifiedUid = null;
+                localStorage.removeItem(DEVICE_RECOVERY_EMAIL_KEY);
                 console.error('Ошибка подтверждения ссылки восстановления:', error);
                 showScreen('loginMode');
                 showMessage('authMessage', error?.code === 'auth/expired-action-code'
                     ? 'Ссылка восстановления уже истекла. Запросите новую.'
                     : error?.code === 'auth/invalid-action-code'
                         ? 'Ссылка уже использована или недействительна. Запросите новую.'
-                        : 'Не удалось подтвердить ссылку. Проверьте email и попробуйте ещё раз.', true);
+                        : error.message || 'Не удалось подтвердить ссылку. Проверьте email и попробуйте ещё раз.', true);
             }
+        }
+
+        async function finalizeEmailDeviceRecovery(user) {
+            if (!user?.uid || deviceRecoveryVerifiedUid !== user.uid) return;
+            if (deviceRecoveryFinalizePromise) return deviceRecoveryFinalizePromise;
+            deviceRecoveryFinalizePromise = (async () => {
+                try {
+                    await getDeviceInfo();
+                    const profileSnap = await getDoc(doc(db, 'users', user.uid));
+                    if (!profileSnap.exists()) throw new Error('Профиль Global ID не найден. Восстановление отменено.');
+                    const profileData = profileSnap.data() || {};
+                    if (profileData.accountLocked === true) throw new Error('Аккаунт заблокирован. Сначала завершите разблокировку.');
+                    const oldDevices = Array.isArray(profileData.trustedDevices) ? profileData.trustedDevices : [];
+                    const revokedTokens = oldDevices.map(d => d?.deviceToken).filter(Boolean);
+                    const revokedSignatures = oldDevices.map(d => d?.deviceSignature).filter(Boolean);
+                    const newDevice = {
+                        deviceToken: getSharedDeviceToken(),
+                        fingerprint: deviceFingerprint,
+                        deviceSignature,
+                        name: getFriendlyDeviceName(navigator.userAgent),
+                        ip: currentIP,
+                        userAgent: navigator.userAgent,
+                        addedAt: new Date(),
+                        lastUsed: new Date(),
+                        recoveredByEmail: true
+                    };
+                    await updateDoc(doc(db, 'users', user.uid), {
+                        trustedDevices: [newDevice],
+                        revokedDeviceTokens: [...new Set([
+                            ...(Array.isArray(profileData.revokedDeviceTokens) ? profileData.revokedDeviceTokens : []),
+                            ...revokedTokens
+                        ].filter(token => token !== newDevice.deviceToken))],
+                        revokedDeviceSignatures: [...new Set([
+                            ...(Array.isArray(profileData.revokedDeviceSignatures) ? profileData.revokedDeviceSignatures : []),
+                            ...revokedSignatures
+                        ].filter(signature => signature !== deviceSignature))],
+                        globalIdLastLogin: serverTimestamp(),
+                        online: true,
+                        lastSeen: serverTimestamp(),
+                        currentIP,
+                        currentDevice: deviceFingerprint
+                    });
+                    deviceRecoveryVerifiedUid = null;
+                    if (codeWatcher) { codeWatcher(); codeWatcher = null; }
+                    pendingUser = null;
+                    sessionStorage.removeItem('itglobal_pending_uid');
+                    sessionStorage.removeItem('itglobal_pending_email');
+                    await enterProfile(user);
+                } catch (error) {
+                    deviceRecoveryVerifiedUid = null;
+                    console.error('Не удалось завершить восстановление устройства:', error);
+                    try { await signOut(auth); } catch {}
+                    showScreen('loginMode');
+                    showMessage('authMessage', error.message || 'Почта подтверждена, но не удалось обновить список устройств. Проверьте права Firestore Rules.', true);
+                    throw error;
+                } finally {
+                    deviceRecoveryFinalizePromise = null;
+                }
+            })();
+            return deviceRecoveryFinalizePromise;
         }
 
         window.sendUnlockPasswordEmail = async () => {
@@ -2718,6 +2782,7 @@
                 return;
             }
 
+            if (deviceRecoveryLinkInProgress) return;
             if (unlockInProgress ||
                 (unlockHandledUid === user.uid && pendingUnlockAfter2FA)) return;
 
@@ -2773,68 +2838,10 @@
                 showMessage('authMessage', 'Профиль Global ID не найден. Аккаунт не заблокирован; требуется восстановить синхронизацию профиля.', true);
                 return;
             }
-            // Ссылка Firebase подтверждает почту. При восстановлении заменяем список
-            // доверенных устройств текущим и отзываем токены прежних устройств.
-            let recoveryEmail = '';
-            let recoveryStarted = 0;
-            try {
-                recoveryEmail = localStorage.getItem(DEVICE_RECOVERY_EMAIL_KEY) || '';
-                recoveryStarted = Number(localStorage.getItem(DEVICE_RECOVERY_STARTED_KEY) || 0);
-            } catch {}
-            if (recoveryEmail && recoveryEmail.toLowerCase() === String(user.email || '').toLowerCase()
-                && recoveryStarted > 0 && Date.now() - recoveryStarted < 10 * 60 * 1000) {
-                try {
-                    const profileData = profileCheck.data() || {};
-                    const oldDevices = Array.isArray(profileData.trustedDevices) ? profileData.trustedDevices : [];
-                    const revokedTokens = oldDevices.map(d => d?.deviceToken).filter(Boolean);
-                    const revokedSignatures = oldDevices.map(d => d?.deviceSignature).filter(Boolean);
-                    const newDevice = {
-                        deviceToken: getSharedDeviceToken(),
-                        fingerprint: deviceFingerprint,
-                        deviceSignature,
-                        name: getFriendlyDeviceName(navigator.userAgent),
-                        ip: currentIP,
-                        userAgent: navigator.userAgent,
-                        addedAt: new Date(),
-                        lastUsed: new Date(),
-                        recoveredByEmail: true
-                    };
-                    await updateDoc(doc(db, 'users', user.uid), {
-                        trustedDevices: [newDevice],
-                        revokedDeviceTokens: [...new Set([
-                            ...(Array.isArray(profileData.revokedDeviceTokens) ? profileData.revokedDeviceTokens : []),
-                            ...revokedTokens
-                        ].filter(token => token !== newDevice.deviceToken))],
-                        revokedDeviceSignatures: [...new Set([
-                            ...(Array.isArray(profileData.revokedDeviceSignatures) ? profileData.revokedDeviceSignatures : []),
-                            ...revokedSignatures
-                        ].filter(signature => signature !== deviceSignature))],
-                        globalIdLastLogin: serverTimestamp(),
-                        online: true,
-                        lastSeen: serverTimestamp(),
-                        currentIP,
-                        currentDevice: deviceFingerprint
-                    });
-                    localStorage.removeItem(DEVICE_RECOVERY_EMAIL_KEY);
-                    localStorage.removeItem(DEVICE_RECOVERY_STARTED_KEY);
-                    if (codeWatcher) { codeWatcher(); codeWatcher = null; }
-                    pendingUser = null;
-                    sessionStorage.removeItem('itglobal_pending_uid');
-                    sessionStorage.removeItem('itglobal_pending_email');
-                    await enterProfile(user);
-                    return;
-                } catch (recoveryError) {
-                    console.error('Не удалось завершить восстановление устройства:', recoveryError);
-                    localStorage.removeItem(DEVICE_RECOVERY_EMAIL_KEY);
-                    localStorage.removeItem(DEVICE_RECOVERY_STARTED_KEY);
-                    await signOut(auth);
-                    showScreen('loginMode');
-                    showMessage('authMessage', 'Почта подтверждена, но не удалось обновить список устройств. Проверьте права Firestore Rules и повторите восстановление.', true);
-                    return;
-                }
-            } else if (recoveryEmail || recoveryStarted) {
-                localStorage.removeItem(DEVICE_RECOVERY_EMAIL_KEY);
-                localStorage.removeItem(DEVICE_RECOVERY_STARTED_KEY);
+            if (deviceRecoveryLinkInProgress) return;
+            if (deviceRecoveryVerifiedUid === user.uid) {
+                await finalizeEmailDeviceRecovery(user);
+                return;
             }
 
             const trusted = await isTrustedDevice(user.uid);
