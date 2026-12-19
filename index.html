@@ -1613,10 +1613,12 @@
         window.sendDeviceRecoveryEmail = async () => {
             const identifier = document.getElementById('loginIdentifier')?.value
                 || pendingEmail || sessionStorage.getItem('itglobal_pending_email') || '';
+            const messageTarget = document.getElementById('twoFactorLoginMode')?.style.display === 'block'
+                ? 'twoFactorMessage' : 'authMessage';
             try {
                 const email = await resolveRecoveryEmail(identifier);
                 if (!email) {
-                    showMessage('authMessage', 'Не удалось найти подтверждённую почту этого Global ID.', true);
+                    showMessage(messageTarget, 'Не удалось найти подтверждённую почту этого Global ID.', true);
                     return;
                 }
                 const actionCodeSettings = {
@@ -1626,7 +1628,7 @@
                 await sendSignInLinkToEmail(auth, email, actionCodeSettings);
                 localStorage.setItem(DEVICE_RECOVERY_EMAIL_KEY, email);
                 showMessage(
-                    document.getElementById('twoFactorLoginMode')?.style.display === 'block' ? 'twoFactorMessage' : 'authMessage',
+                    messageTarget,
                     'Ссылка для восстановления отправлена на ' + email + '. Откройте письмо и нажмите «Это я».',
                     false
                 );
@@ -1639,7 +1641,7 @@
                         : error?.code === 'auth/unauthorized-continue-uri'
                             ? 'Домен Global ID не добавлен в Authorized domains Firebase Authentication.'
                             : 'Не удалось отправить ссылку. Проверьте email и попробуйте позже.';
-                showMessage('authMessage', message, true);
+                showMessage(messageTarget, message, true);
             }
         };
 
