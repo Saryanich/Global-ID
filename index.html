@@ -551,7 +551,6 @@
                     <label class="form-label">🔒 Пароль</label>
                     <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
                     <button type="button" class="password-recovery-link" onclick="sendPasswordRecoveryEmail()">Забыли пароль? Восстановить через почту</button>
-                    <button type="button" class="password-recovery-link" onclick="sendDeviceRecoveryEmail()">Нет доступа к устройству? Восстановить по почте</button>
                 </div>
                 <button class="btn btn-primary" onclick="login()">🚪 Войти в систему</button>
                 <div class="divider">
@@ -648,7 +647,6 @@
                     <input type="text" id="recoveryKeyInput" placeholder="Введите Recovery Key" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%;margin-bottom:10px;">
                     <button class="btn btn-secondary" onclick="recoverDeviceWithKey()">Восстановить доступ на этом устройстве</button>
                 </div>
-                <button class="btn btn-secondary" onclick="sendDeviceRecoveryEmail()" style="margin-top:10px;">📧 Нет доступа к старому устройству? Восстановить по почте</button>
                 <button class="btn btn-secondary" onclick="cancelLogin2FA()" style="margin-top:10px;">← Выйти к форме входа</button>
                 <div id="twoFactorMessage" class="message"></div>
             </div>
@@ -917,7 +915,7 @@
         };
 
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser, sendEmailVerification, sendPasswordResetEmail, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, reload, onAuthStateChanged, browserLocalPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser, sendEmailVerification, sendPasswordResetEmail, reload, onAuthStateChanged, browserLocalPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, query, where, getDocs, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, limit, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const app = initializeApp(firebaseConfig);
@@ -964,9 +962,6 @@
 
         // ==================== СОСТОЯНИЕ ====================
         let loginInProgress = false;
-        let deviceRecoveryLinkInProgress = false;
-        let deviceRecoveryVerifiedUid = null;
-        let deviceRecoveryFinalizePromise = null;
         let currentUser = null;
         let currentUserData = null;
         let pendingUser = null;
@@ -1618,337 +1613,7 @@
         };
 
         // Восстановление доступа к новому устройству через одноразовую ссылку Firebase.
-        const DEVICE_RECOVERY_EMAIL_KEY = 'itglobal_device_recovery_email_v1';
         const DEVICE_RECOVERY_STARTED_KEY = 'itglobal_device_recovery_started_v1';
-
-        window.sendDeviceRecoveryEmail = async () => {
-            const identifier = document.getElementById('loginIdentifier')?.value
-                || pendingEmail || sessionStorage.getItem('itglobal_pending_email') || '';
-            const messageTarget = document.getElementById('twoFactorLoginMode')?.style.display === 'block'
-                ? 'twoFactorMessage' : 'authMessage';
-            try {
-                const email = await resolveRecoveryEmail(identifier);
-                if (!email) {
-                    showMessage(messageTarget, 'Не удалось найти подтверждённую почту этого Global ID.', true);
-                    return;
-                }
-                const actionCodeSettings = {
-                    url: window.location.origin + window.location.pathname + '?emailRecovery=1',
-                    handleCodeInApp: true
-                };
-                await sendSignInLinkToEmail(auth, email, actionCodeSettings);
-                localStorage.setItem(DEVICE_RECOVERY_EMAIL_KEY, email);
-                showMessage(
-                    messageTarget,
-                    'Ссылка для восстановления отправлена на ' + email + '. Откройте письмо и нажмите «Это я».',
-                    false
-                );
-            } catch (error) {
-                console.error('Ошибка отправки ссылки восстановления устройства:', error);
-                const message = error?.code === 'auth/too-many-requests'
-                    ? 'Слишком много запросов. Подождите и попробуйте позже.'
-                    : error?.code === 'auth/operation-not-allowed'
-                        ? 'В Firebase Console необходимо включить вход по ссылке Email link.'
-                        : error?.code === 'auth/unauthorized-continue-uri'
-                            ? 'Домен Global ID не добавлен в Authorized domains Firebase Authentication.'
-                            : 'Не удалось отправить ссылку. Проверьте email и попробуйте позже.';
-                showMessage(messageTarget, message, true);
-            }
-        };
-
-        async function completeDeviceRecoveryLink() {
-            if (!isSignInWithEmailLink(auth, window.location.href)) return;
-            let email = '';
-            try { email = localStorage.getItem(DEVICE_RECOVERY_EMAIL_KEY) || ''; } catch {}
-            if (!email) email = window.prompt('Введите email, на который пришла ссылка восстановления:') || '';
-            email = String(email).trim().toLowerCase();
-            if (!email) {
-                showScreen('loginMode');
-                showMessage('authMessage', 'Для подтверждения ссылки необходимо ввести email аккаунта.', true);
-                return;
-            }
-            deviceRecoveryLinkInProgress = true;
-            try {
-                const credential = await signInWithEmailLink(auth, email, window.location.href);
-                deviceRecoveryVerifiedUid = credential.user.uid;
-                deviceRecoveryLinkInProgress = false;
-                localStorage.removeItem(DEVICE_RECOVERY_EMAIL_KEY);
-                try { history.replaceState({}, document.title, window.location.pathname); } catch {}
-                await finalizeEmailDeviceRecovery(credential.user);
-            } catch (error) {
-                deviceRecoveryLinkInProgress = false;
-                deviceRecoveryVerifiedUid = null;
-                localStorage.removeItem(DEVICE_RECOVERY_EMAIL_KEY);
-                console.error('Ошибка подтверждения ссылки восстановления:', error);
-                showScreen('loginMode');
-                showMessage('authMessage', error?.code === 'auth/expired-action-code'
-                    ? 'Ссылка восстановления уже истекла. Запросите новую.'
-                    : error?.code === 'auth/invalid-action-code'
-                        ? 'Ссылка уже использована или недействительна. Запросите новую.'
-                        : error.message || 'Не удалось подтвердить ссылку. Проверьте email и попробуйте ещё раз.', true);
-            }
-        }
-
-        async function finalizeEmailDeviceRecovery(user) {
-            if (!user?.uid || deviceRecoveryVerifiedUid !== user.uid) return;
-            if (deviceRecoveryFinalizePromise) return deviceRecoveryFinalizePromise;
-            deviceRecoveryFinalizePromise = (async () => {
-                try {
-                    await getDeviceInfo();
-                    const profileSnap = await getDoc(doc(db, 'users', user.uid));
-                    if (!profileSnap.exists()) throw new Error('Профиль Global ID не найден. Восстановление отменено.');
-                    const profileData = profileSnap.data() || {};
-                    if (profileData.accountLocked === true) throw new Error('Аккаунт заблокирован. Сначала завершите разблокировку.');
-                    const oldDevices = Array.isArray(profileData.trustedDevices) ? profileData.trustedDevices : [];
-                    const revokedTokens = oldDevices.map(d => d?.deviceToken).filter(Boolean);
-                    const revokedSignatures = oldDevices.map(d => d?.deviceSignature).filter(Boolean);
-                    const newDevice = {
-                        deviceToken: getSharedDeviceToken(),
-                        fingerprint: deviceFingerprint,
-                        deviceSignature,
-                        name: getFriendlyDeviceName(navigator.userAgent),
-                        ip: currentIP,
-                        userAgent: navigator.userAgent,
-                        addedAt: new Date(),
-                        lastUsed: new Date(),
-                        recoveredByEmail: true
-                    };
-                    await updateDoc(doc(db, 'users', user.uid), {
-                        trustedDevices: [newDevice],
-                        revokedDeviceTokens: [...new Set([
-                            ...(Array.isArray(profileData.revokedDeviceTokens) ? profileData.revokedDeviceTokens : []),
-                            ...revokedTokens
-                        ].filter(token => token !== newDevice.deviceToken))],
-                        revokedDeviceSignatures: [...new Set([
-                            ...(Array.isArray(profileData.revokedDeviceSignatures) ? profileData.revokedDeviceSignatures : []),
-                            ...revokedSignatures
-                        ].filter(signature => signature !== deviceSignature))],
-                        globalIdLastLogin: serverTimestamp(),
-                        online: true,
-                        lastSeen: serverTimestamp(),
-                        currentIP,
-                        currentDevice: deviceFingerprint
-                    });
-                    deviceRecoveryVerifiedUid = null;
-                    if (codeWatcher) { codeWatcher(); codeWatcher = null; }
-                    pendingUser = null;
-                    sessionStorage.removeItem('itglobal_pending_uid');
-                    sessionStorage.removeItem('itglobal_pending_email');
-                    await enterProfile(user);
-                } catch (error) {
-                    deviceRecoveryVerifiedUid = null;
-                    console.error('Не удалось завершить восстановление устройства:', error);
-                    try { await signOut(auth); } catch {}
-                    showScreen('loginMode');
-                    showMessage('authMessage', error.message || 'Почта подтверждена, но не удалось обновить список устройств. Проверьте права Firestore Rules.', true);
-                    throw error;
-                } finally {
-                    deviceRecoveryFinalizePromise = null;
-                }
-            })();
-            return deviceRecoveryFinalizePromise;
-        }
-
-        window.sendUnlockPasswordEmail = async () => {
-            if (!pendingEmail) {
-                showMessage('unlockMessage', 'Не удалось определить email аккаунта. Вернитесь ко входу и начните заново.', true);
-                return;
-            }
-            try {
-                await sendPasswordResetEmail(auth, pendingEmail);
-                showMessage('unlockMessage', 'Письмо для смены пароля отправлено на ' + pendingEmail + '. После смены пароля вернитесь сюда и войдите с новым паролем.', false);
-            } catch (error) {
-                console.error('Ошибка отправки письма восстановления:', error);
-                showMessage('unlockMessage', error?.code === 'auth/too-many-requests'
-                    ? 'Слишком много запросов. Попробуйте позже.'
-                    : 'Не удалось отправить письмо. Проверьте подключение и попробуйте позже.', true);
-            }
-        };
-
-        window.sendPasswordChangeEmail = async () => {
-            if (!currentUser?.email) {
-                showMessage('profileMessage', 'Не удалось определить основную почту аккаунта.', true);
-                return;
-            }
-            const confirmed = await showConfirm(
-                'Смена пароля',
-                `Отправить ссылку для смены пароля на ${currentUser.email}?`,
-                'Отправить письмо'
-            );
-            if (!confirmed) return;
-            try {
-                const branded = await sendCustomMailOrFallback(
-                    requestCustomPasswordReset,
-                    { email: currentUser.email },
-                    () => sendPasswordResetEmail(auth, currentUser.email)
-                );
-                showMessage(
-                    'profileMessage',
-                    branded
-                        ? 'Фирменное письмо IT Global отправлено. Перейдите по ссылке, чтобы задать новый пароль.'
-                        : 'Письмо Firebase отправлено. Перейдите по ссылке, чтобы задать новый пароль.',
-                    false
-                );
-            } catch (error) {
-                console.error('Ошибка отправки ссылки смены пароля:', error);
-                showMessage('profileMessage', error.code === 'auth/too-many-requests'
-                    ? 'Слишком много запросов. Попробуйте позже.'
-                    : 'Не удалось отправить письмо. Попробуйте позже.', true);
-            }
-        };
-
-        // ==================== 2FA: ГЕНЕРАЦИЯ ====================
-        async function create2FARequest(uid, forceNew = false) {
-            const code = generate2FACode();
-            const codeHash = await hash2FACode(code, uid);
-            const deviceInfo = {
-                ip: 'не используется',
-                userAgent: navigator.userAgent || '',
-                requestedAt: new Date()
-            };
-            const userRef = doc(db, "users", uid);
-            return await runTransaction(db, async (transaction) => {
-                const userSnap = await transaction.get(userRef);
-                if (!userSnap.exists()) throw new Error('Профиль пользователя не найден');
-                const data = userSnap.data();
-                const expiresAt = asDate(data.twoFactorCodeExpires);
-                const existingCode = data.twoFactorCodeEncrypted
-                    ? decrypt2FACodeForDisplay(data.twoFactorCodeEncrypted, uid)
-                    : data.twoFactorCodePlain;
-
-                // Avoid replacing a still-valid code when login and auth observer race.
-                if (!forceNew && data.twoFactorCodeHash && expiresAt && expiresAt > new Date() && existingCode) {
-                    return existingCode;
-                }
-                const requestId = crypto.randomUUID
-                    ? crypto.randomUUID()
-                    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-                transaction.update(userRef, {
-                    twoFactorCodeHash: codeHash,
-                    twoFactorCodeEncrypted: encrypt2FACodeForDisplay(code, uid),
-                    twoFactorCodePlain: null,
-                    twoFactorCodeExpires: new Date(Date.now() + 5 * 60 * 1000),
-                    twoFactorRequestId: requestId,
-                    pendingDeviceInfo: { ...deviceInfo, requestId }
-                });
-                return code;
-            });
-        }
-
-        function fillDeviceInfoUI() {
-            const nav = window.navigator;
-            const ipEl = document.getElementById('newDeviceIp');
-            const brEl = document.getElementById('newDeviceBrowser');
-            if (ipEl) ipEl.innerText = 'IP не влияет на проверку устройства';
-            if (brEl) brEl.innerText = `Браузер: ${nav.userAgent.substring(0, 60)}...`;
-        }
-
-        window.resend2FACode = async () => {
-            const uid = pendingUser?.uid || sessionStorage.getItem('itglobal_pending_uid');
-            if (!uid) {
-                showMessage('twoFactorMessage', 'Сессия потеряна. Войдите заново.', true);
-                return;
-            }
-            try {
-                await create2FARequest(uid, true);
-                showMessage('twoFactorMessage', '✅ Новый код отправлен на основное устройство', false);
-                ['code1','code2','code3','code4'].forEach(id => document.getElementById(id).value = '');
-                document.getElementById('code1').focus();
-            } catch {
-                showMessage('twoFactorMessage', '❌ Не удалось запросить код', true);
-            }
-        };
-
-        // ==================== 2FA: ПРОВЕРКА ====================
-
-        // Recovery Key is a random 192-bit secret. Only its digest is stored in Firestore.
-        function makeRecoveryKey() {
-            const bytes = new Uint8Array(24);
-            crypto.getRandomValues(bytes);
-            const raw = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-            return 'ITG-' + raw.match(/.{1,6}/g).join('-');
-        }
-        async function recoveryKeyHash(key, uid) {
-            const normalized = String(key || '').replace(/[^a-f0-9]/gi, '').toLowerCase();
-            return await sha256Hex(normalized + '|' + uid + '|itglobal_recovery_key_v1');
-        }
-        window.generateRecoveryKey = async () => {
-            const user = auth.currentUser;
-            if (!user) return;
-            const key = makeRecoveryKey();
-            try {
-                await updateDoc(doc(db, 'users', user.uid), {
-                    recoveryKeyHash: await recoveryKeyHash(key, user.uid),
-                    recoveryKeyVersion: 1,
-                    recoveryKeyCreatedAt: serverTimestamp()
-                });
-                window.prompt('Скопируйте Recovery Key и сохраните его в надёжном месте. Повторно показать его будет невозможно:', key);
-                showMessage('recoveryKeyMessage', 'Recovery Key создан. Сохраните его: он больше не будет показан.', false);
-            } catch (error) {
-                console.error('Не удалось создать Recovery Key:', error);
-                showMessage('recoveryKeyMessage', 'Не удалось сохранить ключ. Проверьте соединение и правила доступа.', true);
-            }
-        };
-
-        window.recoverDeviceWithKey = async () => {
-            const uid = pendingUser?.uid || sessionStorage.getItem('itglobal_pending_uid');
-            const key = document.getElementById('recoveryKeyInput')?.value?.trim();
-            if (!uid) {
-                showMessage('twoFactorMessage', 'Сначала войдите с Global ID и паролем.', true);
-                return;
-            }
-            if (!key) {
-                showMessage('twoFactorMessage', 'Введите Recovery Key.', true);
-                return;
-            }
-            try {
-                const userRef = doc(db, 'users', uid);
-                const snap = await getDoc(userRef);
-                if (!snap.exists()) throw new Error('Профиль Global ID не найден.');
-                const data = snap.data() || {};
-                if (data.accountLocked === true) throw new Error('Аккаунт заблокирован. Сначала разблокируйте его.');
-                if (!data.recoveryKeyHash) throw new Error('Recovery Key ещё не создан. Нужен вход с доверенного устройства для его настройки.');
-                if (await recoveryKeyHash(key, uid) !== data.recoveryKeyHash) throw new Error('Неверный Recovery Key.');
-                await getDeviceInfo();
-                const deviceInfo = {
-                    deviceToken: getSharedDeviceToken(),
-                    fingerprint: deviceFingerprint,
-                    deviceSignature,
-                    name: getFriendlyDeviceName(navigator.userAgent),
-                    ip: currentIP,
-                    userAgent: navigator.userAgent,
-                    addedAt: new Date(),
-                    lastUsed: new Date()
-                };
-                const oldDevices = Array.isArray(data.trustedDevices) ? data.trustedDevices : [];
-                const revokedTokens = [...new Set([...(data.revokedDeviceTokens || []), ...oldDevices.map(d => d?.deviceToken).filter(Boolean)])];
-                const revokedSignatures = [...new Set([...(data.revokedDeviceSignatures || []), ...oldDevices.map(d => d?.deviceSignature).filter(Boolean)])];
-                await updateDoc(userRef, {
-                    trustedDevices: [deviceInfo],
-                    revokedDeviceTokens: revokedTokens.filter(t => t !== deviceInfo.deviceToken),
-                    revokedDeviceSignatures: revokedSignatures.filter(v => v !== deviceSignature),
-                    twoFactorCodeHash: null,
-                    twoFactorCodeEncrypted: null,
-                    twoFactorCodePlain: null,
-                    twoFactorCodeExpires: null,
-                    pendingDeviceInfo: null,
-                    globalIdLastLogin: serverTimestamp(),
-                    online: true,
-                    lastSeen: serverTimestamp(),
-                    currentIP,
-                    currentDevice: deviceFingerprint
-                });
-                sessionStorage.removeItem('itglobal_pending_uid');
-                sessionStorage.removeItem('itglobal_pending_email');
-                const user = pendingUser || auth.currentUser;
-                pendingUser = null;
-                if (user) await enterProfile(user);
-                else throw new Error('Сессия входа потеряна. Войдите заново.');
-            } catch (error) {
-                console.error('Recovery Key recovery failed:', error);
-                showMessage('twoFactorMessage', error.message || 'Не удалось восстановить устройство.', true);
-            }
-        };
 
         window.verifyLogin2FA = async () => {
             const code = ['code1','code2','code3','code4'].map(id => document.getElementById(id).value).join('');
@@ -2980,7 +2645,6 @@
 
         // ==================== СТАРТ ====================
         getDeviceInfo();
-        completeDeviceRecoveryLink().catch(error => console.error("Ошибка обработки ссылки восстановления:", error));
-    </script>
+</script>
 </body>
 </html>
