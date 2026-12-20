@@ -643,6 +643,11 @@
 
                 <button class="btn btn-primary" onclick="verifyLogin2FA()">✅ Подтвердить вход</button>
                 <button class="btn btn-secondary" onclick="resend2FACode()" style="margin-top:10px;">🔄 Запросить новый код</button>
+                <div style="margin-top:16px;padding:14px;border:1px solid rgba(0,220,130,.3);border-radius:14px;">
+                    <div style="font-weight:700;color:#00e88a;margin-bottom:8px;">🔑 Восстановление по Recovery Key</div>
+                    <input type="text" id="recoveryKeyInput" placeholder="Введите Recovery Key" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%;margin-bottom:10px;">
+                    <button class="btn btn-secondary" onclick="recoverDeviceWithKey()">Восстановить доступ на этом устройстве</button>
+                </div>
                 <button class="btn btn-secondary" onclick="sendDeviceRecoveryEmail()" style="margin-top:10px;">📧 Нет доступа к старому устройству? Восстановить по почте</button>
                 <button class="btn btn-secondary" onclick="cancelLogin2FA()" style="margin-top:10px;">← Выйти к форме входа</button>
                 <div id="twoFactorMessage" class="message"></div>
@@ -721,6 +726,12 @@
                 <div class="info-text" style="color:#00aa66; margin-top:10px;">
                     Доверенные устройства сохраняются в этом браузере между сервисами IT Global.<br>
                     Новые устройства должны пройти проверку 2FA.
+                </div>
+                <div style="margin-top:18px;padding:16px;border:1px solid rgba(0,220,130,.28);border-radius:14px;background:rgba(0,120,70,.08);">
+                    <h3 style="margin:0 0 8px;color:#00e88a;">🔑 Recovery Key</h3>
+                    <p class="info-text">Резервный ключ позволит подтвердить новое устройство, если старое недоступно. Сохраните его вне телефона.</p>
+                    <button class="btn btn-secondary" onclick="generateRecoveryKey()" style="margin-top:10px;">Создать / заменить Recovery Key</button>
+                    <div id="recoveryKeyMessage" class="message"></div>
                 </div>
             </div>
 
@@ -1849,6 +1860,96 @@
         };
 
         // ==================== 2FA: ПРОВЕРКА ====================
+
+        // Recovery Key is a random 192-bit secret. Only its digest is stored in Firestore.
+        function makeRecoveryKey() {
+            const bytes = new Uint8Array(24);
+            crypto.getRandomValues(bytes);
+            const raw = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+            return 'ITG-' + raw.match(/.{1,6}/g).join('-');
+        }
+        async function recoveryKeyHash(key, uid) {
+            const normalized = String(key || '').replace(/[^a-f0-9]/gi, '').toLowerCase();
+            return await sha256Hex(normalized + '|' + uid + '|itglobal_recovery_key_v1');
+        }
+        window.generateRecoveryKey = async () => {
+            const user = auth.currentUser;
+            if (!user) return;
+            const key = makeRecoveryKey();
+            try {
+                await updateDoc(doc(db, 'users', user.uid), {
+                    recoveryKeyHash: await recoveryKeyHash(key, user.uid),
+                    recoveryKeyVersion: 1,
+                    recoveryKeyCreatedAt: serverTimestamp()
+                });
+                window.prompt('Скопируйте Recovery Key и сохраните его в надёжном месте. Повторно показать его будет невозможно:', key);
+                showMessage('recoveryKeyMessage', 'Recovery Key создан. Сохраните его: он больше не будет показан.', false);
+            } catch (error) {
+                console.error('Не удалось создать Recovery Key:', error);
+                showMessage('recoveryKeyMessage', 'Не удалось сохранить ключ. Проверьте соединение и правила доступа.', true);
+            }
+        };
+
+        window.recoverDeviceWithKey = async () => {
+            const uid = pendingUser?.uid || sessionStorage.getItem('itglobal_pending_uid');
+            const key = document.getElementById('recoveryKeyInput')?.value?.trim();
+            if (!uid) {
+                showMessage('twoFactorMessage', 'Сначала войдите с Global ID и паролем.', true);
+                return;
+            }
+            if (!key) {
+                showMessage('twoFactorMessage', 'Введите Recovery Key.', true);
+                return;
+            }
+            try {
+                const userRef = doc(db, 'users', uid);
+                const snap = await getDoc(userRef);
+                if (!snap.exists()) throw new Error('Профиль Global ID не найден.');
+                const data = snap.data() || {};
+                if (data.accountLocked === true) throw new Error('Аккаунт заблокирован. Сначала разблокируйте его.');
+                if (!data.recoveryKeyHash) throw new Error('Recovery Key ещё не создан. Нужен вход с доверенного устройства для его настройки.');
+                if (await recoveryKeyHash(key, uid) !== data.recoveryKeyHash) throw new Error('Неверный Recovery Key.');
+                await getDeviceInfo();
+                const deviceInfo = {
+                    deviceToken: getSharedDeviceToken(),
+                    fingerprint: deviceFingerprint,
+                    deviceSignature,
+                    name: getFriendlyDeviceName(navigator.userAgent),
+                    ip: currentIP,
+                    userAgent: navigator.userAgent,
+                    addedAt: new Date(),
+                    lastUsed: new Date()
+                };
+                const oldDevices = Array.isArray(data.trustedDevices) ? data.trustedDevices : [];
+                const revokedTokens = [...new Set([...(data.revokedDeviceTokens || []), ...oldDevices.map(d => d?.deviceToken).filter(Boolean)])];
+                const revokedSignatures = [...new Set([...(data.revokedDeviceSignatures || []), ...oldDevices.map(d => d?.deviceSignature).filter(Boolean)])];
+                await updateDoc(userRef, {
+                    trustedDevices: [deviceInfo],
+                    revokedDeviceTokens: revokedTokens.filter(t => t !== deviceInfo.deviceToken),
+                    revokedDeviceSignatures: revokedSignatures.filter(v => v !== deviceSignature),
+                    twoFactorCodeHash: null,
+                    twoFactorCodeEncrypted: null,
+                    twoFactorCodePlain: null,
+                    twoFactorCodeExpires: null,
+                    pendingDeviceInfo: null,
+                    globalIdLastLogin: serverTimestamp(),
+                    online: true,
+                    lastSeen: serverTimestamp(),
+                    currentIP,
+                    currentDevice: deviceFingerprint
+                });
+                sessionStorage.removeItem('itglobal_pending_uid');
+                sessionStorage.removeItem('itglobal_pending_email');
+                const user = pendingUser || auth.currentUser;
+                pendingUser = null;
+                if (user) await enterProfile(user);
+                else throw new Error('Сессия входа потеряна. Войдите заново.');
+            } catch (error) {
+                console.error('Recovery Key recovery failed:', error);
+                showMessage('twoFactorMessage', error.message || 'Не удалось восстановить устройство.', true);
+            }
+        };
+
         window.verifyLogin2FA = async () => {
             const code = ['code1','code2','code3','code4'].map(id => document.getElementById(id).value).join('');
 
