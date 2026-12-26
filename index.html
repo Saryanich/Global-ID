@@ -2875,7 +2875,19 @@
             // passwordless session through the normal 2FA challenge.
             if (deviceRecoveryLinkInProgress || deviceRecoveryVerifiedUid === user.uid) return;
 
-            const trusted = await isTrustedDevice(user.uid);
+            let trusted;
+            try {
+                trusted = await isTrustedDevice(user.uid);
+            } catch (trustError) {
+                console.error('Не удалось проверить доверенное устройство при восстановлении сессии:', trustError);
+                await signOut(auth).catch(() => {});
+                showScreen('loginMode');
+                const trustMessage = trustError?.code === 'permission-denied'
+                    ? 'Firestore запретил чтение списка доверенных устройств. Проверьте правила users/{uid}.'
+                    : 'Не удалось проверить доверенное устройство из-за ошибки базы данных. Вход остановлен; повторите позже.';
+                showMessage('authMessage', trustMessage, true);
+                return;
+            }
 
             if (trusted) {
                 if (codeWatcher) { codeWatcher(); codeWatcher = null; }
