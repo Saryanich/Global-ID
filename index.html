@@ -461,6 +461,12 @@
         }
         .pending-device-box strong { color: #ffbb33; }
 
+        .diagnostics-trigger{position:fixed;right:18px;bottom:18px;z-index:900;width:auto;padding:11px 16px;border-radius:14px;color:#d9ffe9;background:rgba(0,35,20,.94);border:1px solid rgba(0,255,120,.55);box-shadow:0 8px 28px rgba(0,0,0,.35);font:600 13px inherit;cursor:pointer;backdrop-filter:blur(12px)}
+        .diagnostics-trigger:hover{background:#00552c}
+        .diagnostics-panel{width:min(760px,100%);max-height:min(82vh,760px);overflow:hidden;display:flex;flex-direction:column;gap:12px}
+        .diagnostics-log{min-height:180px;max-height:52vh;overflow:auto;padding:12px;border:1px solid #176b43;border-radius:12px;background:#020d09;color:#c8f7dd;font:12px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+        .diagnostics-entry{padding:5px 0;border-bottom:1px solid rgba(80,160,120,.18)}.diagnostics-entry.error{color:#ff9b9b}.diagnostics-entry.warn{color:#ffd58b}.diagnostics-entry.info{color:#a9e8ff}
+        .diagnostics-actions{display:flex;gap:8px;flex-wrap:wrap}.diagnostics-actions button{flex:1;min-width:110px}
         .modal-overlay {
             display: none;
             position: fixed;
@@ -903,6 +909,20 @@
         </div>
     </div>
 
+    <button class="diagnostics-trigger" type="button" onclick="openDiagnostics()">⌁ Консоль</button>
+    <div id="diagnosticsModal" class="modal-overlay" onclick="if(event.target===this) closeDiagnostics()">
+        <div class="modal-box diagnostics-panel">
+            <h3>Диагностическая консоль Global ID</h3>
+            <p style="margin-bottom:0;">Этапы входа и ошибки Auth/Firestore. Пароли, коды 2FA и приватные ключи не записываются.</p>
+            <div id="diagnosticsSummary" class="info-text" style="text-align:left;margin:0;">Ожидание событий…</div>
+            <div id="diagnosticsLog" class="diagnostics-log" role="log" aria-live="polite"></div>
+            <div class="diagnostics-actions">
+                <button class="btn btn-secondary" type="button" onclick="copyDiagnostics()">📋 Копировать</button>
+                <button class="btn btn-secondary" type="button" onclick="clearDiagnostics()">Очистить</button>
+                <button class="btn btn-primary" type="button" onclick="closeDiagnostics()">Закрыть</button>
+            </div>
+        </div>
+    </div>
     <!-- МОДАЛЬНОЕ ОКНО -->
     <div id="confirmModal" class="modal-overlay">
         <div class="modal-box">
@@ -916,6 +936,23 @@
     </div>
 
     <script type="module">
+        const diagnosticEvents=[];
+        window.__itgLog=(level,message,details=null)=>{
+            const safe=details instanceof Error?{name:details.name,message:details.message,code:details.code||null}:(details&&typeof details==='object'?{code:details.code||null,message:String(details.message||'').slice(0,400),name:details.name||null}:String(details??'').slice(0,400));
+            const entry={time:new Date().toISOString(),level,message:String(message).slice(0,220),details:safe};diagnosticEvents.push(entry);if(diagnosticEvents.length>250)diagnosticEvents.shift();
+            const summary=document.getElementById('diagnosticsSummary');if(summary)summary.textContent='Событий: '+diagnosticEvents.length+' · Последнее: '+entry.message;
+            const log=document.getElementById('diagnosticsLog');if(log){const row=document.createElement('div');row.className='diagnostics-entry '+level;row.textContent='['+entry.time+'] ['+level.toUpperCase()+'] '+entry.message+(details?' — '+JSON.stringify(safe):'');log.appendChild(row);while(log.children.length>250)log.removeChild(log.firstChild);log.scrollTop=log.scrollHeight;}
+        };
+        window.openDiagnostics=()=>{document.getElementById('diagnosticsModal')?.classList.add('active');if(!diagnosticEvents.length)window.__itgLog('info','Консоль готова. Ожидание событий.');};
+        window.closeDiagnostics=()=>document.getElementById('diagnosticsModal')?.classList.remove('active');
+        window.clearDiagnostics=()=>{diagnosticEvents.length=0;const log=document.getElementById('diagnosticsLog');if(log)log.textContent='';const summary=document.getElementById('diagnosticsSummary');if(summary)summary.textContent='Журнал очищен.';};
+        window.copyDiagnostics=async()=>{const value=diagnosticEvents.map(e=>'['+e.time+'] ['+e.level.toUpperCase()+'] '+e.message+(e.details?' — '+JSON.stringify(e.details):'')).join('\\n')||'Нет событий';try{await navigator.clipboard.writeText(value);}catch(e){window.__itgLog('error','Не удалось скопировать журнал',e);}};
+        window.addEventListener('error',e=>window.__itgLog('error','JavaScript error',{message:e.message,file:e.filename,line:e.lineno,column:e.colno}));
+        window.addEventListener('unhandledrejection',e=>window.__itgLog('error','Unhandled promise rejection',e.reason));
+        const nativeConsoleError=console.error.bind(console),nativeConsoleWarn=console.warn.bind(console);
+        console.error=(...args)=>{window.__itgLog('error','console.error',args.map(x=>x instanceof Error?{name:x.name,message:x.message,code:x.code||null}:String(x).slice(0,400)));nativeConsoleError(...args);};
+        console.warn=(...args)=>{window.__itgLog('warn','console.warn',args.map(x=>String(x).slice(0,400)));nativeConsoleWarn(...args);};
+
         const firebaseConfig = {
             apiKey: "AIzaSyA6GGJxAiao77U7_9mBUEjftmS_FnSWbIw",
             authDomain: "glob-data.firebaseapp.com",
@@ -1310,8 +1347,8 @@
                 }
                 return true;
             } catch (error) {
-                console.error('Не удалось проверить доверенное устройство:', error);
-                return false;
+                window.__itgLog?.('error','Ошибка чтения доверенных устройств; вход остановлен',error);
+                throw error;
             }
         }
 
@@ -2012,6 +2049,7 @@
             }
 
             loginInProgress = true;
+            window.__itgLog?.('info','Начат вход',{identifierType:identifier.includes('@')?'email':'global-id'});
             const loginButton = document.querySelector('#loginMode button[onclick="login()"]');
             if (loginButton) loginButton.disabled = true;
             try {
@@ -2049,6 +2087,7 @@
                 await authPersistenceReady;
                 const userCred = await signInWithEmailAndPassword(auth, email, password);
                 const user = userCred.user;
+                window.__itgLog?.('info','Firebase Authentication: пароль принят',{uid:user.uid});
 
                 let locked;
                 try {
@@ -2091,7 +2130,9 @@
                     return;
                 }
                 localStorage.removeItem(PENDING_UNLOCK_EMAIL_KEY);
+                window.__itgLog?.('info','Профиль прочитан; проверяем доверенное устройство');
                 const trusted = await isTrustedDevice(user.uid);
+                window.__itgLog?.('info',trusted?'Устройство доверенное':'Устройство не доверенное; требуется 2FA');
                 if (trusted) {
                     await updateDoc(doc(db, 'users', user.uid), {
                         globalIdLastLogin: serverTimestamp(),
@@ -2103,7 +2144,9 @@
                     pendingUser = null;
                     await enterProfile(user);
                 } else {
+                    window.__itgLog?.('info','Создаём запрос 2FA в Firestore');
                     await create2FARequest(user.uid);
+                    window.__itgLog?.('info','Запрос 2FA успешно создан');
                     pendingUser = user;
                     sessionStorage.setItem('itglobal_pending_uid', user.uid);
                     sessionStorage.setItem('itglobal_pending_email', user.email);
@@ -2113,6 +2156,7 @@
                 }
             } catch (error) {
                 console.error('Ошибка входа:', error);
+                window.__itgLog?.('error','Вход завершился ошибкой',error);
                 let msg = 'Неверный email/Global ID или пароль';
                 if (error.code === 'auth/user-disabled') {
                     pendingEmail = email;
