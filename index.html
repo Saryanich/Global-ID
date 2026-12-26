@@ -529,7 +529,7 @@
         @media(prefers-reduced-motion:reduce){.registration-orbit::before,.registration-orbit::after,.registration-orbit img,.verify-email-icon,.registration-dots::after{animation:none!important}}
     
     </style>
-    <link rel="stylesheet" href="/Global-ID/it-global-design.css?v=5">
+    <link rel="stylesheet" href="/Global-ID/it-global-design.css?v=6">
     
 </head>
 <body>
@@ -730,8 +730,14 @@
   </aside>
   <div class="profile-main">
     <header class="profile-topbar">
-      <div><span class="topbar-kicker">ЛИЧНЫЙ КАБИНЕТ</span><h1 id="profilePageTitle">Обзор</h1></div>
-      <div class="topbar-brand"><span class="status-dot"></span><span>Аккаунт IT Global</span></div>
+      <div><h1 id="profilePageTitle">Global ID</h1></div>
+      <button class="quick-lock-button" type="button" onclick="emergencyLock()" aria-label="Экстренно заблокировать аккаунт" title="Заблокировать аккаунт">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M7 10V7.5a5 5 0 0 1 10 0V10"></path>
+          <rect x="4.5" y="10" width="15" height="11" rx="2.5"></rect>
+          <path d="M12 14v3"></path>
+        </svg>
+      </button>
     </header>
     <main class="profile-content">
       <section class="profile-view is-active" data-profile-view="overview" aria-labelledby="profilePageTitle">
@@ -753,38 +759,18 @@
     </article>
     <aside id="overviewCodePanel" class="overview-code-panel hidden" aria-live="polite">
       <div class="card profile-card">
-                
-                <h2 class="section-title">Код входа</h2>
-                <p class="overview-code-copy">Подтвердите новый вход с помощью этого кода.</p>
-
-                <div id="pendingDeviceBox" class="pending-device-box" style="display:none;">
-                    <strong>📱 Запрос от:</strong><br>
-                    <span id="pendingDeviceIp">—</span><br>
-                    <span id="pendingDeviceBrowser">—</span>
-                </div>
-
-                <div id="twoFactorSection">
-                    <div class="two-factor-code" id="codeBlock" style="display:none;">
-                        <div style="font-size:12px; color:#00aa00;">ТЕКУЩИЙ КОД ДЛЯ ВХОДА</div>
-                        <div class="code-display" id="currentCode">----</div>
-                        <div class="timer" id="codeTimer">5:00</div>
-                        <div class="info-text" style="margin-top:15px;">
-                            Код действителен 5 минут<br>
-                            Введите его на новом устройстве
-                        </div>
-                    </div>
-                    <div id="noCodeMessage" style="text-align:center; padding:30px; color:#00aa00;">
-                        <div style="font-size:48px;">🛡️</div>
-                        <p>Нет активных запросов на вход</p>
-                        <p style="font-size:12px; margin-top:10px;">Код появится здесь, когда кто-то<br>попытается войти с нового устройства</p>
-                    </div>
-                    <div class="warning-box">
-                        <strong>⚠️ ВНИМАНИЕ!</strong><br>
-                        Никогда не сообщайте этот код никому!<br>
-                        Сотрудники IT Global никогда не запрашивают коды.
-                    </div>
-                </div>
-            </div>
+        <h2 class="section-title">Код входа</h2>
+        <div id="pendingDeviceBox" class="pending-device-box" style="display:none;">
+          <span id="pendingDeviceBrowser">Новое устройство</span>
+          <span id="pendingDeviceIp" hidden>—</span>
+        </div>
+        <div class="two-factor-code" id="codeBlock" style="display:none;">
+          <div>КОД ДЛЯ ВХОДА</div>
+          <div class="code-display" id="currentCode">----</div>
+          <div class="timer" id="codeTimer">5:00</div>
+        </div>
+        <div id="noCodeMessage" hidden><p></p><p></p></div>
+      </div>
     </aside>
   </div>
 </section>
@@ -1650,6 +1636,7 @@
 
         // ==================== ПЕРЕКЛЮЧАТЕЛИ ЭКРАНОВ ====================
         function showScreen(screenId) {
+            document.body.classList.remove('profile-overview-fixed');
             ['loginMode', 'registerMode', 'registrationProgressMode', 'emailVerificationMode', 'twoFactorLoginMode', 'recoveryPasswordMode', 'unlockMode', 'emergencyCodeMode'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
@@ -2211,7 +2198,7 @@
         }
 
         function activateProfileSection(section) {
-            const titles = { overview: 'Обзор', security: 'Безопасность', devices: 'Устройства', personal: 'Личные данные' };
+            const titles = { overview: 'Global ID', security: 'Безопасность', devices: 'Устройства', personal: 'Личные данные' };
             const selected = Object.prototype.hasOwnProperty.call(titles, section) ? section : 'overview';
             document.querySelectorAll('[data-profile-view]').forEach(view => {
                 view.classList.toggle('is-active', view.dataset.profileView === selected);
@@ -2224,8 +2211,9 @@
             });
             const title = document.getElementById('profilePageTitle');
             if (title) title.textContent = titles[selected];
+            document.body.classList.toggle('profile-overview-fixed', selected === 'overview');
             const content = document.querySelector('.profile-content');
-            if (content) content.scrollTo({ top: 0, behavior: 'smooth' });
+            if (content) content.scrollTop = 0;
         }
 
         document.querySelectorAll('[data-profile-section]').forEach(button => {
