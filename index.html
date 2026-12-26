@@ -550,7 +550,7 @@
                 <div class="form-group">
                     <label class="form-label">🔒 Пароль</label>
                     <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
-                    <button type="button" class="password-recovery-link" onclick="sendPasswordRecoveryEmail()">Забыли пароль? Восстановить через почту</button>
+                    <button type="button" class="password-recovery-link" onclick="sendPasswordRecoveryEmail()">Потеряли устройство или нет доступа к 2FA? Восстановить через почту</button>
                 </div>
                 <button class="btn btn-primary" onclick="login()">🚪 Войти в систему</button>
                 <div class="divider">
@@ -650,7 +650,7 @@
             <div id="recoveryPasswordMode" style="display:none;">
                 <img src="https://i.ibb.co/Y7j6w8KP/bfbf965f-9bf0-44a5-bfdf-6d695106a6e0.webp" alt="IT Global" class="logo-img logo-img-small">
                 <h2 style="text-align:center;color:#00e88a;">Восстановление Global ID</h2>
-                <p class="subtitle">Почта подтверждена. Установите новый пароль, чтобы завершить восстановление и заменить старую привязку 2FA.</p>
+                <p class="subtitle">Почта подтверждена. Установите новый пароль: старые доверенные устройства будут отозваны, а это устройство станет новым доверенным. После входа настройте 2FA заново.</p>
                 <div class="form-group">
                     <label class="form-label">Новый пароль</label>
                     <input type="password" id="recoveryNewPassword" autocomplete="new-password" placeholder="Не менее 12 символов">
