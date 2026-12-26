@@ -1096,6 +1096,56 @@
             return String(1000 + (value % range));
         }
 
+        // Создаёт запрос 2FA для нового устройства. Ранее login() вызывал
+        // create2FARequest(), но сама функция отсутствовала, из-за чего вход
+        // на новом устройстве завершался ReferenceError и общей ошибкой пароля.
+        async function create2FARequest(uid) {
+            if (!uid || auth.currentUser?.uid !== uid) {
+                throw new Error('Сессия авторизации потеряна. Войдите заново.');
+            }
+
+            const code = generate2FACode();
+            const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+            const deviceInfo = {
+                userAgent: navigator.userAgent || '',
+                ip: currentIP || '',
+                deviceSignature: deviceSignature || '',
+                requestedAt: new Date()
+            };
+
+            await updateDoc(doc(db, 'users', uid), {
+                twoFactorCodeHash: await hash2FACode(code, uid),
+                twoFactorCodeEncrypted: encrypt2FACodeForDisplay(code, uid),
+                twoFactorCodePlain: null,
+                twoFactorCodeExpires: expiresAt,
+                pendingDeviceInfo: deviceInfo
+            });
+
+            return { expiresAt };
+        }
+
+        window.resend2FACode = async () => {
+            const uid = pendingUser?.uid || sessionStorage.getItem('itglobal_pending_uid');
+            if (!uid || auth.currentUser?.uid !== uid) {
+                showMessage('twoFactorMessage', 'Сессия потеряна. Войдите заново.', true);
+                return;
+            }
+            const button = document.querySelector('#twoFactorLoginMode button[onclick="resend2FACode()"]');
+            if (button) button.disabled = true;
+            try {
+                await create2FARequest(uid);
+                showMessage('twoFactorMessage', 'Новый код создан. Посмотрите его на доверенном устройстве в разделе «Коды для входа».', false);
+            } catch (error) {
+                console.error('Не удалось создать запрос 2FA:', error);
+                const message = error?.code === 'permission-denied'
+                    ? 'Firestore запретил создать запрос 2FA. Проверьте правила записи users/{uid}.'
+                    : error?.message || 'Не удалось создать запрос 2FA. Повторите попытку.';
+                showMessage('twoFactorMessage', message, true);
+            } finally {
+                if (button) button.disabled = false;
+            }
+        };
+
         function showMessage(elementId, text, isError = true) {
             const message = String(text ?? '').trim();
             if (!message) return;
