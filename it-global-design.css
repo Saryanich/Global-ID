@@ -1,18 +1,18 @@
 :root {
-  --itg-brand: #087c4b;
-  --itg-brand-strong: #05613c;
-  --itg-brand-soft: #e8f5ee;
+  --itg-brand: #078a50;
+  --itg-brand-strong: #056d40;
+  --itg-brand-soft: #eff5f1;
   --itg-blue: #2878d7;
   --itg-purple: #7957c8;
-  --itg-gradient: linear-gradient(120deg, #087c4b 0%, #2878d7 70%, #7957c8 100%);
-  --itg-bg: #f3f6f5;
-  --itg-surface: #ffffff;
-  --itg-text: #17231e;
-  --itg-muted: #68766f;
-  --itg-border: #e1e9e4;
+  --itg-gradient: linear-gradient(110deg, #078a50 0%, #2878d7 58%, #7957c8 100%);
+  --itg-bg: #f5f6f5;
+  --itg-surface: #fbfcfb;
+  --itg-text: #182331;
+  --itg-muted: #687587;
+  --itg-border: rgba(115,132,153,.22);
   --itg-radius: 18px;
-  --itg-shadow: 0 12px 34px rgba(24, 48, 36, .07);
-  --itg-focus: 0 0 0 3px rgba(8, 124, 75, .16);
+  --itg-shadow: 0 10px 28px rgba(15,35,58,.055);
+  --itg-focus: 0 0 0 3px rgba(40,120,215,.15);
 }
 html { min-height:100%; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 body, button, input, textarea, select {
@@ -230,4 +230,157 @@ input[readonly] { background:#f3f6f4; color:#65756c; cursor:default; border-colo
 }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}
+
+/* IT Global light scheme: restrained surfaces, quiet neutrals, brand hues as accents. */
+body { background:#f5f6f5 !important; color:#182331; }
+.card, .profile-sidebar, #authForm {
+  background:#fbfcfb;
+  border-color:rgba(115,132,153,.22);
+  box-shadow:0 10px 28px rgba(15,35,58,.055);
+}
+.profile-sidebar { background:#fafbfa; }
+.profile-topbar { border-bottom-color:rgba(115,132,153,.18); }
+.profile-topbar h1, .view-intro h2,
+#profilePanel h1, #profilePanel h2, #profilePanel h3 {
+  color:#182331 !important;
+  text-shadow:none !important;
+}
+#profilePanel .section-title {
+  color:#182331 !important;
+  border-bottom-color:rgba(115,132,153,.22);
+}
+#profilePanel .subtitle,
+#profilePanel .info-text,
+#profilePanel .view-intro p:last-child {
+  color:#687587 !important;
+}
+#profilePanel .form-label { color:#596879 !important; }
+#profilePanel .global-id-box {
+  background:linear-gradient(135deg,#f3f6f4 0%,#f1f4f6 100%);
+  border:1px solid rgba(115,132,153,.23);
+}
+#profilePanel .global-id-box > div:first-child { color:#078a50 !important; }
+#profilePanel .global-id-value {
+  color:#182331;
+  background:#fbfcfb;
+  border-color:rgba(115,132,153,.24);
+}
+#profilePanel .avatar {
+  background:#edf2ef;
+  color:#52695d;
+  border-color:#dbe4de;
+}
+#profilePanel .trusted-device-card {
+  background:#f2f5f3;
+  border-color:#dce5df;
+}
+#profilePanel .trusted-badge {
+  background:#e4eee8;
+  color:#315b45;
+}
+#profilePanel .two-factor-code {
+  background:#f2f5f3;
+  border-color:#dce5df;
+}
+#profilePanel .code-display { color:#176c49; text-shadow:none; }
+#profilePanel .warning-box {
+  background:#f8f5ed;
+  border-color:#e9dfc9;
+  color:#79633d;
+}
+#profilePanel .danger-box {
+  background:#f8f0ef;
+  border-color:#ead6d3;
+  color:#86544e;
+}
+#profilePanel .success-box {
+  background:#eff5f1;
+  border-color:#d8e6dc;
+  color:#456451;
+}
+#profilePanel .pending-device-box {
+  background:#f8f5ed;
+  border-color:#e9dfc9;
+  color:#79633d;
+}
+#profilePanel .device-item {
+  background:#f7f9f7;
+  border-color:rgba(115,132,153,.2);
+}
+#profilePanel .device-name { color:#273a30; }
+#profilePanel .device-meta { color:#687587; }
+#profilePanel .device-current {
+  background:#edf3ef;
+  color:#315b45;
+}
+.profile-nav-link.is-active {
+  color:#056d40;
+  background:rgba(7,138,80,.075);
+  box-shadow:inset 2px 0 #078a50;
+}
+.mobile-nav-link.is-active {
+  color:#056d40;
+  background:rgba(7,138,80,.075);
+}
+.status-dot { background:#078a50; box-shadow:0 0 0 3px rgba(7,138,80,.09); }
+.btn-primary {
+  background:#087b4b;
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 4px 12px rgba(7,138,80,.12);
+}
+.btn-primary:hover:not(:disabled) {
+  background:#056d40;
+  box-shadow:0 6px 16px rgba(7,138,80,.16);
+  filter:none;
+}
+.btn-secondary {
+  color:#405b4d;
+  background:#f9fbf9;
+  border-color:rgba(115,132,153,.25);
+}
+.btn-secondary:hover:not(:disabled) {
+  background:#f1f5f2;
+  border-color:rgba(7,138,80,.25);
+}
+.copy-btn { background:#078a50; }
+.copy-btn:hover { background:#056d40; }
+input, textarea, select {
+  background:#f8faf8;
+  border-color:rgba(115,132,153,.27);
+  color:#182331;
+}
+input:focus, textarea:focus, select:focus {
+  background:#fff;
+  border-color:#2878d7;
+  box-shadow:0 0 0 3px rgba(40,120,215,.13);
+}
+input[readonly] { background:#f0f3f1; color:#687587; }
+#authForm { background:#fbfcfb; }
+#authForm h1 { color:#182331 !important; }
+#authForm h2, #authForm h3 { color:#182331 !important; text-shadow:none !important; }
+#authForm .subtitle { color:#687587 !important; }
+#authForm .registration-step { color:#687587; }
+#authForm .registration-progress { background:rgba(7,138,80,.10); }
+#authForm .registration-progress span { background:linear-gradient(90deg,#078a50,#2878d7); box-shadow:none; }
+#authForm .registration-orbit::before,
+#authForm .registration-orbit::after { border-color:rgba(7,138,80,.2); }
+#authForm .verify-email-icon { filter:none; }
+#authForm .danger-box {
+  background:#f1f5f2 !important;
+  border-color:#dce5df !important;
+  color:#52675b !important;
+}
+#authForm .warning-box { background:#f8f5ed; border-color:#e9dfc9; color:#79633d; }
+#authForm .message-success { background:#eff5f1; color:#315b45; border-color:#d8e6dc; }
+#authForm .message-error { background:#f8f0ef; color:#86544e; border-color:#ead6d3; }
+@media (max-width:720px) {
+  body { background:#f5f6f5 !important; }
+  .profile-topbar { background:rgba(245,246,245,.94); }
+  .profile-mobile-nav {
+    background:rgba(250,251,250,.96);
+    border-color:rgba(115,132,153,.22);
+    box-shadow:0 8px 26px rgba(15,35,58,.10);
+  }
 }
