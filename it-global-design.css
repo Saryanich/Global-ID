@@ -1008,3 +1008,166 @@ body.profile-overview-fixed .profile-card:hover { transform:none !important; }
 }
 
 body:not(.profile-overview-fixed) .quick-lock-button { display:none !important; }
+
+
+/* Keep the account dashboard hidden until authentication explicitly reveals it. */
+#profilePanel.profile-app[style*="display:none"],
+#profilePanel.profile-app[style*="display: none"] {
+  display:none !important;
+}
+
+/* Compact single-column quick actions inside the QR identity card. */
+body.profile-overview-fixed .identity-layout,
+body.profile-overview-fixed .identity-layout.has-login-code {
+  max-width:560px;
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  gap:0;
+}
+body.profile-overview-fixed .identity-main-card,
+body.profile-overview-fixed .identity-layout.has-login-code .identity-main-card {
+  width:min(100%,520px);
+  max-width:520px;
+  gap:0;
+}
+body.profile-overview-fixed .overview-code-panel {
+  width:100%;
+  max-width:340px;
+  margin:0 auto 10px;
+}
+body.profile-overview-fixed .code-field {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  padding:7px 10px;
+  border:1px solid rgba(115,132,153,.2);
+  border-radius:11px;
+  background:#f7f9f7;
+}
+body.profile-overview-fixed .code-field-label {
+  color:#687587;
+  font-size:9px;
+  line-height:1.2;
+  font-weight:750;
+  letter-spacing:.12em;
+}
+body.profile-overview-fixed .overview-code-panel .pending-device-box {
+  width:100%;
+  margin:0;
+  padding:4px 8px;
+  border:0;
+  background:transparent;
+  color:#687587;
+  text-align:center;
+}
+body.profile-overview-fixed .overview-code-panel .two-factor-code {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  width:100%;
+  margin:0;
+  padding:1px 0;
+  border:0;
+  background:transparent;
+}
+body.profile-overview-fixed .overview-code-panel .code-display {
+  margin:0;
+  font-size:34px;
+  line-height:1.1;
+  letter-spacing:7px;
+  color:#078a50;
+}
+body.profile-overview-fixed .overview-code-panel .timer {
+  margin:0;
+  color:#687587;
+  font-size:12px;
+}
+body.profile-overview-fixed .identity-qr { margin:0 auto 9px; }
+body.profile-overview-fixed .identity-id-caption { margin:0 0 5px; }
+body.profile-overview-fixed .identity-id-row { margin-bottom:10px; }
+body.profile-overview-fixed .identity-lock-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:36px;
+  padding:7px 13px;
+  border:1px solid rgba(180,65,58,.18);
+  border-radius:10px;
+  background:#f8f3f2;
+  color:#86544e;
+  font-size:12px;
+  font-weight:650;
+  cursor:pointer;
+  box-shadow:none;
+  transition:background .12s ease,border-color .12s ease,color .12s ease;
+}
+body.profile-overview-fixed .identity-lock-button svg {
+  display:block;
+  width:14px;
+  height:14px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+body.profile-overview-fixed .identity-lock-button:hover {
+  background:#f4e9e7;
+  border-color:rgba(180,65,58,.3);
+  color:#9b3931;
+}
+@media (max-width:720px) {
+  body.profile-overview-fixed .identity-layout,
+  body.profile-overview-fixed .identity-layout.has-login-code {
+    max-width:480px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto;
+    align-content:center;
+    justify-items:stretch;
+    gap:0;
+  }
+  body.profile-overview-fixed .identity-main-card,
+  body.profile-overview-fixed .identity-layout.has-login-code .identity-main-card {
+    width:100%;
+    max-width:480px;
+    padding:10px 12px;
+  }
+  body.profile-overview-fixed .overview-code-panel {
+    max-width:280px;
+    margin-bottom:7px;
+  }
+  body.profile-overview-fixed .code-field {
+    gap:3px;
+    padding:5px 8px;
+  }
+  body.profile-overview-fixed .overview-code-panel .code-display {
+    font-size:29px;
+    letter-spacing:5px;
+  }
+  body.profile-overview-fixed .overview-code-panel .timer { font-size:10px; }
+  body.profile-overview-fixed .identity-qr {
+    width:clamp(142px,25dvh,184px);
+    height:clamp(142px,25dvh,184px);
+    margin:0 auto 7px;
+    padding:7px;
+  }
+  body.profile-overview-fixed .identity-id-row { margin-bottom:7px; }
+  body.profile-overview-fixed .identity-lock-button {
+    min-height:34px;
+    padding:6px 12px;
+    font-size:11px;
+  }
+}
+@media (max-width:380px) {
+  body.profile-overview-fixed .identity-qr {
+    width:clamp(132px,23dvh,166px);
+    height:clamp(132px,23dvh,166px);
+  }
+  body.profile-overview-fixed .identity-main-card,
+  body.profile-overview-fixed .identity-layout.has-login-code .identity-main-card {
+    padding:8px 9px;
+  }
+}
