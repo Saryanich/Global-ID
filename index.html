@@ -2738,30 +2738,41 @@
                 currentUserData = { globalId, email: user.email };
             }
 
-            document.getElementById('userName').innerText = currentUserData.fullName || currentUserData.nickname || user.email?.split('@')[0] || 'Пользователь';
-            document.getElementById('userEmail').innerText = user.email;
-            document.getElementById('userAvatar').innerText = (currentUserData.fullName || user.email || 'U').charAt(0).toUpperCase();
-            document.getElementById('globalIdValue').innerText = currentUserData.globalId || '—';
+            // The compact QR-first overview intentionally omits the former name/email/avatar widgets.
+            // Keep them optional so a visual redesign cannot interrupt profile loading.
+            const displayName = currentUserData.fullName || currentUserData.nickname || user.email?.split('@')[0] || 'Пользователь';
+            const nameEl = document.getElementById('userName');
+            const emailEl = document.getElementById('userEmail');
+            const avatarEl = document.getElementById('userAvatar');
+            if (nameEl) nameEl.textContent = displayName;
+            if (emailEl) emailEl.textContent = user.email || '';
+            if (avatarEl) avatarEl.textContent = (currentUserData.fullName || user.email || 'U').charAt(0).toUpperCase();
 
-            document.getElementById('mainEmail').value = user.email;
-            document.getElementById('fullName').value = currentUserData.fullName || '';
-            document.getElementById('birthDate').value = currentUserData.birthDate || '';
-            document.getElementById('phoneNumber').value = currentUserData.phoneNumber || '';
-            document.getElementById('snils').value = currentUserData.snils || '';
-            document.getElementById('telegram').value = currentUserData.telegram || '';
-            document.getElementById('additionalEmail').value = currentUserData.additionalEmail || '';
-            document.getElementById('cardNumber').value = currentUserData.cardNumber || '';
-            document.getElementById('bankName').value = currentUserData.bankName || '';
-            document.getElementById('country').value = currentUserData.country || '';
-            document.getElementById('city').value = currentUserData.city || '';
-            document.getElementById('address').value = currentUserData.address || '';
-            document.getElementById('postalCode').value = currentUserData.postalCode || '';
+            if (globalIdValue) globalIdValue.textContent = currentUserData.globalId || '—';
+
+            const setProfileField = (id, value) => {
+                const field = document.getElementById(id);
+                if (field) field.value = value ?? '';
+            };
+            setProfileField('mainEmail', user.email || '');
+            setProfileField('fullName', currentUserData.fullName || '');
+            setProfileField('birthDate', currentUserData.birthDate || '');
+            setProfileField('phoneNumber', currentUserData.phoneNumber || '');
+            setProfileField('snils', currentUserData.snils || '');
+            setProfileField('telegram', currentUserData.telegram || '');
+            setProfileField('additionalEmail', currentUserData.additionalEmail || '');
+            setProfileField('cardNumber', currentUserData.cardNumber || '');
+            setProfileField('bankName', currentUserData.bankName || '');
+            setProfileField('country', currentUserData.country || '');
+            setProfileField('city', currentUserData.city || '');
+            setProfileField('address', currentUserData.address || '');
+            setProfileField('postalCode', currentUserData.postalCode || '');
 
             const statusDiv = document.getElementById('lockStatusDisplay');
-            if (currentUserData.accountLocked) {
-                statusDiv.innerHTML = '<span class="lock-status lock-active">🔒 АККАУНТ ЗАБЛОКИРОВАН</span>';
-            } else {
-                statusDiv.innerHTML = '<span class="lock-status lock-inactive">● Аккаунт активен</span>';
+            if (statusDiv) {
+                statusDiv.innerHTML = currentUserData.accountLocked
+                    ? '<span class="lock-status lock-active">🔒 АККАУНТ ЗАБЛОКИРОВАН</span>'
+                    : '<span class="lock-status lock-inactive">● Аккаунт активен</span>';
             }
 
             if (currentUserData.globalId) {
