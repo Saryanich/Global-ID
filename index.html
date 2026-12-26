@@ -710,8 +710,46 @@
         </div>
 
         <!-- ПАНЕЛЬ ПРОФИЛЯ -->
-        <div id="profilePanel" style="display:none;">
-            <div class="card">
+        <div id="profilePanel" class="profile-app" style="display:none;">
+  <aside class="profile-sidebar" aria-label="Навигация Global ID">
+    <div class="sidebar-brand">
+      <img src="https://i.ibb.co/Y7j6w8KP/bfbf965f-9bf0-44a5-bfdf-6d695106a6e0.webp" alt="" class="sidebar-logo">
+      <div><strong>Global ID</strong><span>IT Global Account</span></div>
+    </div>
+    <div class="sidebar-caption">АККАУНТ</div>
+    <nav class="profile-nav">
+      <button type="button" class="profile-nav-link is-active" data-profile-section="overview"><span class="nav-symbol">⌂</span><span>Обзор</span></button>
+      <button type="button" class="profile-nav-link" data-profile-section="security"><span class="nav-symbol">◈</span><span>Безопасность</span></button>
+      <button type="button" class="profile-nav-link" data-profile-section="devices"><span class="nav-symbol">▣</span><span>Устройства</span></button>
+      <button type="button" class="profile-nav-link" data-profile-section="personal"><span class="nav-symbol">♙</span><span>Личные данные</span></button>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="status-dot"></span>
+      <div><strong>Единый аккаунт</strong><small>Сервисы IT Global</small></div>
+    </div>
+  </aside>
+  <div class="profile-main">
+    <header class="profile-topbar">
+      <div><span class="topbar-kicker">ЛИЧНЫЙ КАБИНЕТ</span><h1 id="profilePageTitle">Обзор</h1></div>
+      <div class="topbar-brand"><span class="status-dot"></span><span>Аккаунт IT Global</span></div>
+    </header>
+    <main class="profile-content">
+      <section class="profile-view is-active" data-profile-view="overview" aria-labelledby="profilePageTitle">
+  <div class="view-intro"><p class="eyebrow">GLOBAL ID · IT GLOBAL</p><h2>Обзор аккаунта</h2><p>Ваш идентификатор и главное состояние защиты аккаунта.</p></div>
+  <div class="card profile-card">
+                <div class="avatar" id="userAvatar">👤</div>
+                <h1 id="userName">Пользователь</h1>
+                <div class="subtitle" id="userEmail">email@example.com</div>
+
+                <div class="global-id-box">
+                    <div style="font-size:12px; color:#00aa00; margin-bottom:8px;">🔑 Ваш Global ID</div>
+                    <div class="global-id-value" id="globalIdValue">—</div>
+                    <button class="copy-btn" onclick="copyGlobalId()">📋 Копировать Global ID</button>
+                </div>
+
+                <div class="qr-container" id="qrContainer"></div>
+                <div class="info-text">Отсканируйте QR-код, чтобы поделиться Global ID</div>
+            </div><div class="card profile-card">
                 <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
                     <div>
                         <h2 class="section-title" style="border-bottom:none; margin-bottom:0;">🛡️ Безопасность</h2>
@@ -726,9 +764,22 @@
                 <div class="info-text" style="color:#ff6666; margin-top:10px;">
                     Нажмите для мгновенной блокировки всех входов
                 </div>
+            </div><div class="card profile-card">
+                <h2 class="section-title">ℹ️ Что такое Global ID?</h2>
+                <p style="color:#00cc66; font-size:13px; line-height:1.6;">
+                    Global ID — это уникальный идентификатор пользователя в экосистеме IT Global.
+                    Он используется во всех сервисах: GloBank, Айсберг, и будущих продуктах.
+                    Один ID — доступ ко всем сервисам.
+                </p>
+                <div class="success-box" style="margin-top:16px;">
+                    <strong>🔒 Ваши данные защищены</strong><br>
+                    Все данные хранятся в зашифрованном виде. Только вы имеете к ним доступ.
+                </div>
             </div>
-
-            <div class="card">
+</section>
+      <section class="profile-view" data-profile-view="security" aria-labelledby="profilePageTitle">
+  <div class="view-intro"><p class="eyebrow">GLOBAL ID · IT GLOBAL</p><h2>Безопасность</h2><p>Управляйте входом, подтверждением личности и защитой аккаунта.</p></div>
+  <div class="card profile-card">
                 <h2 class="section-title">⭐ Доверенное устройство</h2>
                 <div class="trusted-device-card">
                     <div class="trusted-badge">ВАШЕ ДОВЕРЕННОЕ УСТРОЙСТВО</div>
@@ -741,9 +792,7 @@
                     Доверенные устройства сохраняются в этом браузере между сервисами IT Global.<br>
                     Новые устройства должны пройти проверку 2FA.
                 </div>
-            </div>
-
-            <div class="card">
+            </div><div class="card profile-card">
                 <div class="avatar">🔐</div>
                 <h1>Коды для входа</h1>
                 <div class="subtitle">Появляются при входе с нового устройства. Смена IP или браузера сама по себе не должна создавать запрос.</div>
@@ -775,24 +824,19 @@
                         Сотрудники IT Global никогда не запрашивают коды.
                     </div>
                 </div>
+            </div><div class="card profile-card">
+                <h2 class="section-title">🔐 Пароль и безопасность</h2>
+                <p style="color:#b8dfcc; font-size:13px; line-height:1.55; margin-bottom:15px;">
+                    Ссылка для смены пароля будет отправлена на подтверждённую основную почту аккаунта.
+                    После перехода по ссылке Firebase предложит задать новый пароль.
+                </p>
+                <button class="btn btn-secondary" onclick="sendPasswordChangeEmail()">📩 Отправить ссылку для смены пароля</button>
+                <div class="info-text">Почта используется для подтверждения регистрации и восстановления доступа, а не для кодов обычного входа.</div>
             </div>
-
-            <div class="card">
-                <div class="avatar" id="userAvatar">👤</div>
-                <h1 id="userName">Пользователь</h1>
-                <div class="subtitle" id="userEmail">email@example.com</div>
-
-                <div class="global-id-box">
-                    <div style="font-size:12px; color:#00aa00; margin-bottom:8px;">🔑 Ваш Global ID</div>
-                    <div class="global-id-value" id="globalIdValue">—</div>
-                    <button class="copy-btn" onclick="copyGlobalId()">📋 Копировать Global ID</button>
-                </div>
-
-                <div class="qr-container" id="qrContainer"></div>
-                <div class="info-text">Отсканируйте QR-код, чтобы поделиться Global ID</div>
-            </div>
-
-            <div class="card">
+</section>
+      <section class="profile-view" data-profile-view="devices" aria-labelledby="profilePageTitle">
+  <div class="view-intro"><p class="eyebrow">GLOBAL ID · IT GLOBAL</p><h2>Устройства</h2><p>Просматривайте устройства, которым разрешён доступ к вашему аккаунту.</p></div>
+  <div class="card profile-card">
                 <h2 class="section-title">📱 Известные устройства</h2>
                 <div id="devicesList">
                     <div class="info-text">Загрузка списка устройств...</div>
@@ -804,18 +848,10 @@
                     Сброс удаляет доверие к устройствам. Для удалённого завершения уже открытых сессий нужна серверная ревокация токенов.
                 </div>
             </div>
-
-            <div class="card">
-                <h2 class="section-title">🔐 Пароль и безопасность</h2>
-                <p style="color:#b8dfcc; font-size:13px; line-height:1.55; margin-bottom:15px;">
-                    Ссылка для смены пароля будет отправлена на подтверждённую основную почту аккаунта.
-                    После перехода по ссылке Firebase предложит задать новый пароль.
-                </p>
-                <button class="btn btn-secondary" onclick="sendPasswordChangeEmail()">📩 Отправить ссылку для смены пароля</button>
-                <div class="info-text">Почта используется для подтверждения регистрации и восстановления доступа, а не для кодов обычного входа.</div>
-            </div>
-
-            <div class="card">
+</section>
+      <section class="profile-view" data-profile-view="personal" aria-labelledby="profilePageTitle">
+  <div class="view-intro"><p class="eyebrow">GLOBAL ID · IT GLOBAL</p><h2>Личные данные</h2><p>Контактные, персональные и платёжные данные вашего профиля.</p></div>
+  <div class="card profile-card">
                 <h2 class="section-title">👤 Личные данные</h2>
                 <div class="form-group">
                     <label class="form-label">Основная почта</label>
@@ -845,9 +881,7 @@
                     <label class="form-label">Дополнительный email</label>
                     <input type="email" id="additionalEmail" placeholder="additional@email.com">
                 </div>
-            </div>
-
-            <div class="card">
+            </div><div class="card profile-card">
                 <h2 class="section-title">💳 Банковские данные</h2>
                 <div class="form-group">
                     <label class="form-label">Номер карты</label>
@@ -857,9 +891,7 @@
                     <label class="form-label">Название банка</label>
                     <input type="text" id="bankName" placeholder="ПАО Т-Банк">
                 </div>
-            </div>
-
-            <div class="card">
+            </div><div class="card profile-card">
                 <h2 class="section-title">📍 Адрес проживания</h2>
                 <div class="form-group">
                     <label class="form-label">Страна</label>
@@ -877,29 +909,23 @@
                     <label class="form-label">Почтовый индекс</label>
                     <input type="text" id="postalCode" placeholder="123456">
                 </div>
-            </div>
-
-            <div class="card">
+            </div><div class="card profile-card">
                 <div class="flex-buttons">
                     <button class="btn btn-primary" onclick="saveProfile()">💾 Сохранить</button>
                     <button class="btn btn-danger" onclick="logout()">🚪 Выйти</button>
                 </div>
                 <div id="profileMessage" class="message"></div>
             </div>
-
-            <div class="card">
-                <h2 class="section-title">ℹ️ Что такое Global ID?</h2>
-                <p style="color:#00cc66; font-size:13px; line-height:1.6;">
-                    Global ID — это уникальный идентификатор пользователя в экосистеме IT Global.
-                    Он используется во всех сервисах: GloBank, Айсберг, и будущих продуктах.
-                    Один ID — доступ ко всем сервисам.
-                </p>
-                <div class="success-box" style="margin-top:16px;">
-                    <strong>🔒 Ваши данные защищены</strong><br>
-                    Все данные хранятся в зашифрованном виде. Только вы имеете к ним доступ.
-                </div>
-            </div>
-        </div>
+</section>
+    </main>
+  </div>
+  <nav class="profile-mobile-nav" aria-label="Разделы аккаунта">
+    <button type="button" class="mobile-nav-link is-active" data-profile-section="overview"><span>⌂</span><small>Обзор</small></button>
+    <button type="button" class="mobile-nav-link" data-profile-section="security"><span>◈</span><small>Защита</small></button>
+    <button type="button" class="mobile-nav-link" data-profile-section="devices"><span>▣</span><small>Устройства</small></button>
+    <button type="button" class="mobile-nav-link" data-profile-section="personal"><span>♙</span><small>Профиль</small></button>
+  </nav>
+</div>
     </div>
 <!-- МОДАЛЬНОЕ ОКНО -->
     <div id="confirmModal" class="modal-overlay">
@@ -2158,7 +2184,8 @@
             }
             profileLoadUid = user.uid;
             document.getElementById('authForm').style.display = 'none';
-            document.getElementById('profilePanel').style.display = 'block';
+            document.getElementById('profilePanel').style.display = 'grid';
+            activateProfileSection('overview');
             profileLoadPromise = (async () => {
                 await loadProfile(user);
                 startUserStatusListener(user.uid);
@@ -2182,6 +2209,28 @@
                 profileLoadUid = null;
             }
         }
+
+        function activateProfileSection(section) {
+            const titles = { overview: 'Обзор', security: 'Безопасность', devices: 'Устройства', personal: 'Личные данные' };
+            const selected = Object.prototype.hasOwnProperty.call(titles, section) ? section : 'overview';
+            document.querySelectorAll('[data-profile-view]').forEach(view => {
+                view.classList.toggle('is-active', view.dataset.profileView === selected);
+            });
+            document.querySelectorAll('[data-profile-section]').forEach(button => {
+                const active = button.dataset.profileSection === selected;
+                button.classList.toggle('is-active', active);
+                if (active) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
+            });
+            const title = document.getElementById('profilePageTitle');
+            if (title) title.textContent = titles[selected];
+            const content = document.querySelector('.profile-content');
+            if (content) content.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.querySelectorAll('[data-profile-section]').forEach(button => {
+            button.addEventListener('click', () => activateProfileSection(button.dataset.profileSection));
+        });
 
         function setRegistrationProgress(percent, message) {
             const bar = document.getElementById('registrationProgressBar');
