@@ -529,7 +529,7 @@
         @media(prefers-reduced-motion:reduce){.registration-orbit::before,.registration-orbit::after,.registration-orbit img,.verify-email-icon,.registration-dots::after{animation:none!important}}
     
     </style>
-    <link rel="stylesheet" href="/Global-ID/it-global-design.css?v=8">
+    <link rel="stylesheet" href="/Global-ID/it-global-design.css?v=9">
     
 </head>
 <body>
@@ -731,23 +731,23 @@
   <div class="profile-main">
     <header class="profile-topbar">
       <div><h1 id="profilePageTitle">Global ID</h1></div>
-      <button class="quick-lock-button" type="button" onclick="emergencyLock()" aria-label="Экстренно заблокировать аккаунт" title="Заблокировать аккаунт">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M7 10V7.5a5 5 0 0 1 10 0V10"></path>
-          <rect x="4.5" y="10" width="15" height="11" rx="2.5"></rect>
-          <path d="M12 14v3"></path>
-        </svg>
-      </button>
     </header>
     <main class="profile-content">
       <section class="profile-view is-active" data-profile-view="overview" aria-labelledby="profilePageTitle">
   <div class="identity-layout">
     <article class="card profile-card identity-main-card">
-      <div class="identity-user">
-        <div class="avatar" id="userAvatar" aria-hidden="true">👤</div>
-        <div class="identity-user-copy">
-          <h2 id="userName">Пользователь</h2>
-          <p id="userEmail">email@example.com</p>
+      <div id="overviewCodePanel" class="overview-code-panel hidden" aria-live="polite">
+        <div class="code-field">
+          <span class="code-field-label">КОД ВХОДА</span>
+          <div id="pendingDeviceBox" class="pending-device-box" style="display:none;">
+            <span id="pendingDeviceBrowser">Новое устройство</span>
+            <span id="pendingDeviceIp" hidden>—</span>
+          </div>
+          <div class="two-factor-code" id="codeBlock" style="display:none;">
+            <div class="code-display" id="currentCode">----</div>
+            <div class="timer" id="codeTimer">5:00</div>
+          </div>
+          <div id="noCodeMessage" hidden><p></p><p></p></div>
         </div>
       </div>
       <div class="identity-qr" id="qrContainer" aria-label="QR-код Global ID"></div>
@@ -756,22 +756,14 @@
         <div class="global-id-value" id="globalIdValue">—</div>
         <button class="copy-btn identity-copy-btn" type="button" onclick="copyGlobalId()" aria-label="Копировать Global ID" title="Копировать Global ID">⧉</button>
       </div>
+      <button class="identity-lock-button" type="button" onclick="emergencyLock()">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M7 10V7.5a5 5 0 0 1 10 0V10"></path>
+          <rect x="4.5" y="10" width="15" height="11" rx="2.5"></rect>
+        </svg>
+        <span>Заблокировать</span>
+      </button>
     </article>
-    <aside id="overviewCodePanel" class="overview-code-panel hidden" aria-live="polite">
-      <div class="card profile-card">
-        <h2 class="section-title">Код входа</h2>
-        <div id="pendingDeviceBox" class="pending-device-box" style="display:none;">
-          <span id="pendingDeviceBrowser">Новое устройство</span>
-          <span id="pendingDeviceIp" hidden>—</span>
-        </div>
-        <div class="two-factor-code" id="codeBlock" style="display:none;">
-          <div>КОД ДЛЯ ВХОДА</div>
-          <div class="code-display" id="currentCode">----</div>
-          <div class="timer" id="codeTimer">5:00</div>
-        </div>
-        <div id="noCodeMessage" hidden><p></p><p></p></div>
-      </div>
-    </aside>
   </div>
 </section>
       <section class="profile-view" data-profile-view="security" aria-labelledby="profilePageTitle">
@@ -1389,7 +1381,6 @@
             const pendingBox = document.getElementById('pendingDeviceBox');
             if (codeBlock) codeBlock.style.display = 'none';
             document.getElementById('overviewCodePanel')?.classList.add('hidden');
-            document.querySelector('.identity-layout')?.classList.remove('has-login-code');
             if (noCodeMessage) noCodeMessage.style.display = 'block';
             if (currentCode) currentCode.textContent = '----';
             if (codeTimer) codeTimer.textContent = 'Нет активного кода';
@@ -1410,7 +1401,6 @@
             }
             codeBlock.style.display = 'block';
             document.getElementById('overviewCodePanel')?.classList.remove('hidden');
-            document.querySelector('.identity-layout')?.classList.add('has-login-code');
             noCodeMessage.style.display = 'none';
             currentCode.textContent = code;
             if (codeInterval) clearInterval(codeInterval);
