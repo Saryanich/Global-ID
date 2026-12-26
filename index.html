@@ -2023,9 +2023,11 @@
 
             const loginButton = document.querySelector('#loginMode button[onclick="login()"]');
             if (loginButton) loginButton.disabled = true;
+            let resolvedEmail = identifier;
+            let firebaseAuthSucceeded = false;
+            let profileEntryStarted = false;
             try {
                 await getDeviceInfo();
-                let email = identifier;
                 if (!identifier.includes('@')) {
                     if (!/^[0-9a-zA-Z]{22}$/.test(identifier)) {
                         showMessage('authMessage', 'Global ID должен содержать 22 латинские буквы или цифры', true);
@@ -2048,16 +2050,17 @@
                         showMessage('authMessage', 'Global ID не найден или не привязан к email. Войдите по email и проверьте профиль.', true);
                         return;
                     }
-                    email = mapping.email.trim();
+                    resolvedEmail = mapping.email.trim();
                 } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
                     showMessage('authMessage', 'Введите корректный email или Global ID', true);
                     return;
                 }
 
-                pendingEmail = email;
+                pendingEmail = resolvedEmail;
                 await authPersistenceReady;
-                const userCred = await signInWithEmailAndPassword(auth, email, password);
+                const userCred = await signInWithEmailAndPassword(auth, resolvedEmail, password);
                 const user = userCred.user;
+                firebaseAuthSucceeded = true;
 
                 let locked;
                 try {
@@ -2074,7 +2077,7 @@
                     return;
                 }
                 if (locked) {
-                    pendingEmail = user.email || email;
+                    pendingEmail = user.email || resolvedEmail;
                     localStorage.setItem(PENDING_UNLOCK_EMAIL_KEY, pendingEmail);
                     await signOut(auth);
                     showScreen('unlockMode');
@@ -2112,6 +2115,7 @@
                         currentDevice: deviceFingerprint
                     });
                     pendingUser = null;
+                    profileEntryStarted = true;
                     await enterProfile(user);
                 } else {
 
@@ -2128,9 +2132,23 @@
                 console.error('Ошибка входа:', error);
 
                 let msg = 'Неверный email/Global ID или пароль';
+                if (profileEntryStarted) {
+                    // enterProfile already displayed the accurate profile-loading error.
+                    // Do not replace it with a misleading invalid-credentials message.
+                    return;
+                }
+                if (firebaseAuthSucceeded) {
+                    const postAuthMessage = error?.code === 'permission-denied' || error?.code === 'firestore/permission-denied'
+                        ? 'Пароль принят, но Firebase Rules запретили проверку профиля или устройства.'
+                        : error?.code === 'unavailable'
+                            ? 'Пароль принят, но Firestore временно недоступен. Повторите попытку позже.'
+                            : 'Пароль принят, но не удалось завершить проверку устройства или подготовить 2FA. Повторите попытку.';
+                    showMessage('authMessage', postAuthMessage, true);
+                    return;
+                }
                 if (error.code === 'auth/user-disabled') {
-                    pendingEmail = email;
-                    localStorage.setItem(PENDING_UNLOCK_EMAIL_KEY, email);
+                    pendingEmail = resolvedEmail;
+                    localStorage.setItem(PENDING_UNLOCK_EMAIL_KEY, resolvedEmail);
                     showScreen('unlockMode');
                     showMessage('unlockMessage', 'Учётная запись отключена. Для восстановления доступа запросите письмо для смены пароля или обратитесь к администратору.', true);
                     return;
