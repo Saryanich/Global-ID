@@ -2776,11 +2776,10 @@
                 showMessage('authMessage', 'Профиль Global ID не найден. Аккаунт не заблокирован; требуется восстановить синхронизацию профиля.', true);
                 return;
             }
-            if (deviceRecoveryLinkInProgress) return;
-            if (deviceRecoveryVerifiedUid === user.uid) {
-                await finalizeEmailDeviceRecovery(user);
-                return;
-            }
+            // The email-link recovery screen completes the password reset and
+            // trusted-device replacement explicitly. Do not route that temporary
+            // passwordless session through the normal 2FA challenge.
+            if (deviceRecoveryLinkInProgress || deviceRecoveryVerifiedUid === user.uid) return;
 
             const trusted = await isTrustedDevice(user.uid);
 
