@@ -1320,6 +1320,13 @@
             return deviceInfoPromise;
         }
 
+        function fillDeviceInfoUI() {
+            const ipElement = document.getElementById('newDeviceIp');
+            const browserElement = document.getElementById('newDeviceBrowser');
+            if (ipElement) ipElement.textContent = 'Сеть: ' + (currentIP || 'не определена');
+            if (browserElement) browserElement.textContent = 'Устройство: ' + getFriendlyDeviceName(navigator.userAgent || '');
+        }
+
         async function isTrustedDevice(uid) {
             try {
                 const userRef = doc(db, "users", uid);
