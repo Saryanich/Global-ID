@@ -1694,13 +1694,21 @@
                 const oldDevices = Array.isArray(previous.trustedDevices) ? previous.trustedDevices : [];
                 const oldTokens = oldDevices.map(d => d?.deviceToken).filter(Boolean);
                 const oldSignatures = oldDevices.map(d => d?.deviceSignature).filter(Boolean);
+                const currentToken = currentDevice.deviceToken;
+                const currentSignature = currentDevice.deviceSignature;
+                const revokedTokens = new Set([...(previous.revokedDeviceTokens || []), ...oldTokens]);
+                const revokedSignatures = new Set([...(previous.revokedDeviceSignatures || []), ...oldSignatures]);
+                // Email-link proof explicitly re-trusts this recovery device. Do not leave
+                // its existing token/signature in the revocation lists.
+                if (currentToken) revokedTokens.delete(currentToken);
+                if (currentSignature) revokedSignatures.delete(currentSignature);
 
                 // Revoke every previously trusted device and trust only the device that
                 // completed the email-link proof and the successful password update.
                 await updateDoc(userRef, {
                     trustedDevices: [currentDevice],
-                    revokedDeviceTokens: [...new Set([...(previous.revokedDeviceTokens || []), ...oldTokens])],
-                    revokedDeviceSignatures: [...new Set([...(previous.revokedDeviceSignatures || []), ...oldSignatures])],
+                    revokedDeviceTokens: [...revokedTokens],
+                    revokedDeviceSignatures: [...revokedSignatures],
                     twoFactorCodeHash: null,
                     twoFactorCodeEncrypted: null,
                     twoFactorCodePlain: null,
