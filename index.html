@@ -529,7 +529,7 @@
         @media(prefers-reduced-motion:reduce){.registration-orbit::before,.registration-orbit::after,.registration-orbit img,.verify-email-icon,.registration-dots::after{animation:none!important}}
     
     </style>
-    <link rel="stylesheet" href="/Global-ID/it-global-design.css?v=3">
+    <link rel="stylesheet" href="/Global-ID/it-global-design.css?v=4">
     
 </head>
 <body>
@@ -735,67 +735,27 @@
     </header>
     <main class="profile-content">
       <section class="profile-view is-active" data-profile-view="overview" aria-labelledby="profilePageTitle">
-  <div class="view-intro"><p class="eyebrow">GLOBAL ID · IT GLOBAL</p><h2>Обзор аккаунта</h2><p>Ваш идентификатор и главное состояние защиты аккаунта.</p></div>
-  <div class="card profile-card">
-                <div class="avatar" id="userAvatar">👤</div>
-                <h1 id="userName">Пользователь</h1>
-                <div class="subtitle" id="userEmail">email@example.com</div>
-
-                <div class="global-id-box">
-                    <div style="font-size:12px; color:#00aa00; margin-bottom:8px;">🔑 Ваш Global ID</div>
-                    <div class="global-id-value" id="globalIdValue">—</div>
-                    <button class="copy-btn" onclick="copyGlobalId()">📋 Копировать Global ID</button>
-                </div>
-
-                <div class="qr-container" id="qrContainer"></div>
-                <div class="info-text">Отсканируйте QR-код, чтобы поделиться Global ID</div>
-            </div><div class="card profile-card">
-                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-                    <div>
-                        <h2 class="section-title" style="border-bottom:none; margin-bottom:0;">🛡️ Безопасность</h2>
-                        <div id="lockStatusDisplay">
-                            <span class="lock-status lock-inactive">● Аккаунт активен</span>
-                        </div>
-                    </div>
-                    <button class="btn-danger" onclick="emergencyLock()" style="width:auto; padding:12px 20px;">
-                        🚨 ЭКСТРЕННАЯ БЛОКИРОВКА
-                    </button>
-                </div>
-                <div class="info-text" style="color:#ff6666; margin-top:10px;">
-                    Нажмите для мгновенной блокировки всех входов
-                </div>
-            </div><div class="card profile-card">
-                <h2 class="section-title">ℹ️ Что такое Global ID?</h2>
-                <p style="color:#00cc66; font-size:13px; line-height:1.6;">
-                    Global ID — это уникальный идентификатор пользователя в экосистеме IT Global.
-                    Он используется во всех сервисах: GloBank, Айсберг, и будущих продуктах.
-                    Один ID — доступ ко всем сервисам.
-                </p>
-                <div class="success-box" style="margin-top:16px;">
-                    <strong>🔒 Ваши данные защищены</strong><br>
-                    Все данные хранятся в зашифрованном виде. Только вы имеете к ним доступ.
-                </div>
-            </div>
-</section>
-      <section class="profile-view" data-profile-view="security" aria-labelledby="profilePageTitle">
-  <div class="view-intro"><p class="eyebrow">GLOBAL ID · IT GLOBAL</p><h2>Безопасность</h2><p>Управляйте входом, подтверждением личности и защитой аккаунта.</p></div>
-  <div class="card profile-card">
-                <h2 class="section-title">⭐ Доверенное устройство</h2>
-                <div class="trusted-device-card">
-                    <div class="trusted-badge">ВАШЕ ДОВЕРЕННОЕ УСТРОЙСТВО</div>
-                    <div id="trustedDeviceInfo" style="min-height: 80px;">
-                        <div class="info-text">Загрузка информации об устройстве...</div>
-                    </div>
-                    <button class="btn btn-secondary" onclick="changeTrustedDevice()" style="margin-top:15px;">🔄 Сменить доверенное устройство</button>
-                </div>
-                <div class="info-text" style="color:#00aa66; margin-top:10px;">
-                    Доверенные устройства сохраняются в этом браузере между сервисами IT Global.<br>
-                    Новые устройства должны пройти проверку 2FA.
-                </div>
-            </div><div class="card profile-card">
-                <div class="avatar">🔐</div>
-                <h1>Коды для входа</h1>
-                <div class="subtitle">Появляются при входе с нового устройства. Смена IP или браузера сама по себе не должна создавать запрос.</div>
+  <div class="identity-layout">
+    <article class="card profile-card identity-main-card">
+      <div class="identity-user">
+        <div class="avatar" id="userAvatar" aria-hidden="true">👤</div>
+        <div class="identity-user-copy">
+          <h2 id="userName">Пользователь</h2>
+          <p id="userEmail">email@example.com</p>
+        </div>
+      </div>
+      <div class="identity-qr" id="qrContainer" aria-label="QR-код Global ID"></div>
+      <div class="identity-id-caption">GLOBAL ID</div>
+      <div class="identity-id-row">
+        <div class="global-id-value" id="globalIdValue">—</div>
+        <button class="copy-btn identity-copy-btn" type="button" onclick="copyGlobalId()" aria-label="Копировать Global ID" title="Копировать Global ID">⧉</button>
+      </div>
+    </article>
+    <aside id="overviewCodePanel" class="overview-code-panel hidden" aria-live="polite">
+      <div class="card profile-card">
+                
+                <h2 class="section-title">Код входа</h2>
+                <p class="overview-code-copy">Подтвердите новый вход с помощью этого кода.</p>
 
                 <div id="pendingDeviceBox" class="pending-device-box" style="display:none;">
                     <strong>📱 Запрос от:</strong><br>
@@ -824,7 +784,43 @@
                         Сотрудники IT Global никогда не запрашивают коды.
                     </div>
                 </div>
-            </div><div class="card profile-card">
+            </div>
+    </aside>
+  </div>
+</section>
+      <section class="profile-view" data-profile-view="security" aria-labelledby="profilePageTitle">
+  <div class="view-intro"><p class="eyebrow">GLOBAL ID · IT GLOBAL</p><h2>Безопасность</h2><p>Управление защитой и способами входа в аккаунт.</p></div>
+  <div class="card profile-card">
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2 class="section-title" style="border-bottom:none; margin-bottom:0;">🛡️ Безопасность</h2>
+                        <div id="lockStatusDisplay">
+                            <span class="lock-status lock-inactive">● Аккаунт активен</span>
+                        </div>
+                    </div>
+                    <button class="btn-danger" onclick="emergencyLock()" style="width:auto; padding:12px 20px;">
+                        🚨 ЭКСТРЕННАЯ БЛОКИРОВКА
+                    </button>
+                </div>
+                <div class="info-text" style="color:#ff6666; margin-top:10px;">
+                    Нажмите для мгновенной блокировки всех входов
+                </div>
+            </div>
+  <div class="card profile-card">
+                <h2 class="section-title">⭐ Доверенное устройство</h2>
+                <div class="trusted-device-card">
+                    <div class="trusted-badge">ВАШЕ ДОВЕРЕННОЕ УСТРОЙСТВО</div>
+                    <div id="trustedDeviceInfo" style="min-height: 80px;">
+                        <div class="info-text">Загрузка информации об устройстве...</div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="changeTrustedDevice()" style="margin-top:15px;">🔄 Сменить доверенное устройство</button>
+                </div>
+                <div class="info-text" style="color:#00aa66; margin-top:10px;">
+                    Доверенные устройства сохраняются в этом браузере между сервисами IT Global.<br>
+                    Новые устройства должны пройти проверку 2FA.
+                </div>
+            </div>
+  <div class="card profile-card">
                 <h2 class="section-title">🔐 Пароль и безопасность</h2>
                 <p style="color:#b8dfcc; font-size:13px; line-height:1.55; margin-bottom:15px;">
                     Ссылка для смены пароля будет отправлена на подтверждённую основную почту аккаунта.
@@ -1381,7 +1377,7 @@
                     text: `Global ID: ${globalId}`,
                     width: 200,
                     height: 200,
-                    colorDark: "#00aa00",
+                    colorDark: "#078a50",
                     colorLight: "#ffffff",
                     correctLevel: QRCode.CorrectLevel.H
                 });
@@ -1406,6 +1402,8 @@
             const codeTimer = document.getElementById('codeTimer');
             const pendingBox = document.getElementById('pendingDeviceBox');
             if (codeBlock) codeBlock.style.display = 'none';
+            document.getElementById('overviewCodePanel')?.classList.add('hidden');
+            document.querySelector('.identity-layout')?.classList.remove('has-login-code');
             if (noCodeMessage) noCodeMessage.style.display = 'block';
             if (currentCode) currentCode.textContent = '----';
             if (codeTimer) codeTimer.textContent = 'Нет активного кода';
@@ -1425,6 +1423,8 @@
                 return;
             }
             codeBlock.style.display = 'block';
+            document.getElementById('overviewCodePanel')?.classList.remove('hidden');
+            document.querySelector('.identity-layout')?.classList.add('has-login-code');
             noCodeMessage.style.display = 'none';
             currentCode.textContent = code;
             if (codeInterval) clearInterval(codeInterval);
