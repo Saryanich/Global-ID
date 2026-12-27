@@ -1293,3 +1293,400 @@ body.profile-overview-fixed .identity-lock-button:hover {
     padding-bottom:calc(62px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Global ID secondary tabs — quiet IT Global palette and compact controls. */
+:root {
+  --itg-green:#078A50;
+  --itg-blue:#2878D7;
+  --itg-purple:#7957C8;
+  --itg-bg:#F5F6F5;
+  --itg-surface:#FBFCFB;
+  --itg-ink:#182331;
+}
+.profile-mobile-nav .mobile-nav-link {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-width:0;
+  color:#77847d;
+  transition:background .16s ease,color .16s ease;
+}
+.profile-mobile-nav .mobile-nav-link svg {
+  display:block;
+  width:20px;
+  height:20px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.profile-mobile-nav .mobile-nav-link small {
+  font-size:10px;
+  line-height:1.1;
+  font-weight:650;
+  white-space:nowrap;
+}
+.profile-mobile-nav .mobile-nav-link.is-active {
+  color:var(--itg-green);
+  background:rgba(7,138,80,.09);
+}
+.profile-mobile-nav .mobile-nav-link:active { transform:scale(.97); }
+
+.profile-main { min-height:0; }
+body:not(.profile-overview-fixed) .profile-content {
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(7,138,80,.25) transparent;
+}
+body:not(.profile-overview-fixed) .profile-content::-webkit-scrollbar { width:5px; }
+body:not(.profile-overview-fixed) .profile-content::-webkit-scrollbar-thumb {
+  background:rgba(7,138,80,.24);
+  border-radius:8px;
+}
+body:not(.profile-overview-fixed) .profile-view.is-active {
+  animation:none;
+  transform:none;
+}
+.compact-view-intro { margin:0 0 10px; padding:0 2px; }
+.compact-view-intro h2 {
+  margin:0;
+  color:var(--itg-ink);
+  font-size:21px;
+  line-height:1.2;
+  font-weight:720;
+  letter-spacing:-.025em;
+}
+.security-card-title {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-size:15px !important;
+  line-height:1.25;
+  color:var(--itg-ink);
+}
+.security-card-title svg {
+  flex:0 0 19px;
+  width:19px;
+  height:19px;
+  fill:none;
+  stroke:var(--itg-green);
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+#profilePanel .profile-view[data-profile-view="security"] .profile-card,
+#profilePanel .profile-view[data-profile-view="devices"] .profile-card,
+#profilePanel .profile-view[data-profile-view="personal"] .profile-card {
+  background:var(--itg-surface);
+  border:1px solid rgba(115,132,153,.17);
+  border-radius:16px;
+  box-shadow:0 5px 18px rgba(24,35,49,.035);
+}
+#profilePanel .profile-view[data-profile-view="security"] .profile-card {
+  padding:15px 17px;
+  margin-bottom:11px;
+}
+#profilePanel .profile-view[data-profile-view="security"] .section-title {
+  margin:0 0 9px;
+  padding:0 0 8px;
+  border-bottom:1px solid rgba(115,132,153,.13);
+}
+#profilePanel .profile-view[data-profile-view="security"] .info-text {
+  color:#6d7b74 !important;
+  font-size:11px;
+  line-height:1.35;
+  margin-top:7px !important;
+}
+#profilePanel .profile-view[data-profile-view="security"] .btn,
+#profilePanel .profile-view[data-profile-view="security"] .btn-secondary,
+#profilePanel .profile-view[data-profile-view="security"] .btn-danger {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:34px;
+  padding:7px 11px;
+  border-radius:10px;
+  font-size:12px;
+  line-height:1.2;
+  font-weight:650;
+}
+#profilePanel .profile-view[data-profile-view="security"] button svg,
+#profilePanel .profile-view[data-profile-view="personal"] button svg {
+  display:block;
+  flex:0 0 15px;
+  width:15px;
+  height:15px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+#profilePanel .profile-view[data-profile-view="security"] .trusted-device-card {
+  padding:11px 12px;
+  border-radius:12px;
+  background:#f1f8f4;
+}
+#profilePanel .profile-view[data-profile-view="security"] .trusted-badge {
+  font-size:9px;
+  letter-spacing:.08em;
+}
+#profilePanel .profile-view[data-profile-view="security"] #trustedDeviceInfo {
+  min-height:0 !important;
+  font-size:12px;
+}
+#profilePanel .profile-view[data-profile-view="security"] .trusted-device-card button {
+  margin-top:8px !important;
+}
+#profilePanel .profile-view[data-profile-view="security"] p {
+  margin:0 0 9px !important;
+  color:#6d7b74 !important;
+  font-size:11px !important;
+  line-height:1.4 !important;
+}
+#profilePanel .profile-view[data-profile-view="personal"] .profile-card {
+  padding:16px 17px;
+  margin-bottom:12px;
+}
+#profilePanel .profile-view[data-profile-view="personal"] .form-group {
+  margin-bottom:11px;
+}
+#profilePanel .profile-view[data-profile-view="personal"] .form-group:last-child { margin-bottom:0; }
+#profilePanel .profile-view[data-profile-view="personal"] .form-label {
+  display:block;
+  margin:0 0 5px;
+  font-size:11px;
+  line-height:1.2;
+  font-weight:650;
+  color:#637269;
+}
+#profilePanel .profile-view[data-profile-view="personal"] input {
+  min-height:38px;
+  height:38px;
+  padding:7px 11px;
+  border-radius:10px;
+  font-size:13px;
+}
+#profilePanel .profile-view[data-profile-view="personal"] .flex-buttons {
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+}
+#profilePanel .profile-view[data-profile-view="personal"] .flex-buttons button {
+  min-height:38px;
+  padding:8px 13px;
+  border-radius:10px;
+  font-size:12px;
+}
+
+/* Device tiles: icon, short name, current-state marker and one delete action. */
+.devices-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(168px,1fr));
+  gap:11px;
+}
+.device-tile {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:7px;
+  padding:13px;
+  border:1px solid rgba(115,132,153,.18);
+  border-radius:15px;
+  background:#fff;
+  box-shadow:0 3px 12px rgba(24,35,49,.035);
+}
+.device-tile.is-current {
+  border-color:rgba(7,138,80,.27);
+  background:linear-gradient(145deg,#fbfdfb,#f2f8f4);
+}
+.device-tile-top {
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+.device-type-icon {
+  display:grid;
+  place-items:center;
+  width:39px;
+  height:39px;
+  border-radius:12px;
+  color:var(--itg-green);
+  background:rgba(7,138,80,.09);
+}
+.device-type-icon svg {
+  display:block;
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.65;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.device-tile .device-current {
+  padding:4px 7px;
+  border-radius:7px;
+  font-size:9px;
+  line-height:1.1;
+  white-space:nowrap;
+}
+.device-tile-name {
+  max-width:100%;
+  overflow:hidden;
+  color:var(--itg-ink);
+  font-size:12px;
+  line-height:1.3;
+  font-weight:700;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.device-tile-meta {
+  color:#849087;
+  font-size:10px;
+  line-height:1.2;
+}
+.device-remove-button {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  min-height:29px;
+  margin-top:2px;
+  padding:5px 8px;
+  border:1px solid rgba(177,83,75,.18);
+  border-radius:8px;
+  background:#fbf5f4;
+  color:#98605b;
+  font-size:10px;
+  font-weight:650;
+  cursor:pointer;
+}
+.device-remove-button:hover { background:#f7eae8; color:#91463e; }
+.device-remove-button svg {
+  width:13px;
+  height:13px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.devices-empty {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:18px 12px;
+  color:#78857e;
+  font-size:12px;
+}
+.devices-empty svg {
+  width:23px;
+  height:23px;
+  fill:none;
+  stroke:var(--itg-green);
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+@media (max-width:720px) {
+  body:not(.profile-overview-fixed) .profile-main {
+    height:100dvh;
+    min-height:0;
+    max-height:100dvh;
+    overflow:hidden;
+  }
+  body:not(.profile-overview-fixed) .profile-content {
+    box-sizing:border-box;
+    flex:1 1 0;
+    width:100%;
+    height:0;
+    max-height:none;
+    padding:calc(env(safe-area-inset-top) + 10px) 13px calc(72px + env(safe-area-inset-bottom));
+    overflow-y:auto;
+    overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-y:contain;
+  }
+  body:not(.profile-overview-fixed) .profile-view.is-active {
+    display:block;
+    width:100%;
+    min-height:0;
+    height:auto;
+    overflow:visible;
+    padding-bottom:8px;
+  }
+  body:not(.profile-overview-fixed) .compact-view-intro {
+    margin:0 0 9px;
+  }
+  body:not(.profile-overview-fixed) .compact-view-intro h2 { font-size:19px; }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] .profile-card {
+    padding:11px 13px;
+    margin-bottom:8px;
+    border-radius:13px;
+  }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] .section-title {
+    margin-bottom:7px;
+    padding-bottom:6px;
+    font-size:13px !important;
+  }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] .info-text {
+    font-size:10px;
+    line-height:1.25;
+    margin-top:5px !important;
+  }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] .btn,
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] .btn-secondary,
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] .btn-danger {
+    min-height:31px;
+    padding:6px 9px;
+    font-size:11px;
+  }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] .trusted-device-card {
+    padding:8px 9px;
+  }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] #trustedDeviceInfo {
+    font-size:11px;
+  }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] p {
+    font-size:10px !important;
+    margin-bottom:6px !important;
+  }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="devices"] .profile-card,
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="personal"] .profile-card {
+    padding:12px 13px;
+    margin-bottom:10px;
+  }
+  .devices-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .device-tile { padding:10px; gap:6px; border-radius:12px; }
+  .device-type-icon { width:34px; height:34px; border-radius:10px; }
+  .device-type-icon svg { width:19px; height:19px; }
+  .device-tile-name { font-size:11px; }
+  .device-tile-meta { font-size:9px; }
+  .device-remove-button { min-height:27px; padding:4px 7px; font-size:9px; }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="personal"] .form-group {
+    margin-bottom:9px;
+  }
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="personal"] input {
+    height:36px;
+    min-height:36px;
+    font-size:12px;
+  }
+}
+@media (max-width:720px) and (min-height:760px) {
+  /* The security overview is deliberately compact enough to fit on common phones. */
+  body:not(.profile-overview-fixed) #profilePanel .profile-view[data-profile-view="security"] {
+    padding-bottom:0;
+  }
+}
