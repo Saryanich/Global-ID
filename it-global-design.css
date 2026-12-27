@@ -1690,3 +1690,181 @@ body:not(.profile-overview-fixed) .profile-view.is-active {
     padding-bottom:0;
   }
 }
+
+
+/* Security tab layout correction: no overlapping trusted-device badge or oversized controls. */
+#profilePanel .profile-view[data-profile-view="security"] {
+  min-width:0;
+}
+#profilePanel .profile-view[data-profile-view="security"] > .profile-card {
+  box-sizing:border-box;
+  min-width:0;
+}
+#profilePanel .profile-view[data-profile-view="security"] > .profile-card:first-of-type > div:first-child {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  gap:12px !important;
+}
+#profilePanel .profile-view[data-profile-view="security"] > .profile-card:first-of-type > div:first-child > div {
+  min-width:0;
+  width:100%;
+}
+#profilePanel .profile-view[data-profile-view="security"] #lockStatusDisplay {
+  margin-top:8px;
+}
+#profilePanel .profile-view[data-profile-view="security"] .lock-status {
+  display:inline-flex;
+  align-items:center;
+  width:max-content;
+  max-width:100%;
+  box-sizing:border-box;
+  padding:7px 12px;
+  font-size:13px;
+  line-height:1.25;
+  white-space:normal;
+}
+#profilePanel .profile-view[data-profile-view="security"] > .profile-card:first-of-type .btn-danger {
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  align-self:flex-start;
+  width:auto !important;
+  max-width:100%;
+  min-height:38px;
+  padding:8px 13px !important;
+  border-radius:11px;
+  font-size:12px;
+  line-height:1.2;
+  white-space:normal;
+}
+#profilePanel .profile-view[data-profile-view="security"] > .profile-card:first-of-type > .info-text {
+  margin-top:0 !important;
+  font-size:11px;
+  line-height:1.35;
+}
+#profilePanel .profile-view[data-profile-view="security"] .trusted-device-card {
+  box-sizing:border-box;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:9px;
+  min-width:0;
+  padding:13px;
+  text-align:left;
+  overflow:hidden;
+}
+#profilePanel .profile-view[data-profile-view="security"] .trusted-badge {
+  position:static !important;
+  inset:auto !important;
+  transform:none !important;
+  display:inline-flex;
+  align-self:flex-start;
+  align-items:center;
+  justify-content:center;
+  width:auto;
+  max-width:100%;
+  box-sizing:border-box;
+  margin:0 0 2px;
+  padding:5px 9px;
+  border-radius:9px;
+  font-size:9px;
+  line-height:1.25;
+  letter-spacing:.08em;
+  text-align:left;
+  white-space:normal;
+}
+#profilePanel .profile-view[data-profile-view="security"] #trustedDeviceInfo {
+  box-sizing:border-box;
+  width:100%;
+  min-height:0 !important;
+  overflow-wrap:anywhere;
+  text-align:left;
+  font-size:12px;
+  line-height:1.4;
+}
+#profilePanel .profile-view[data-profile-view="security"] #trustedDeviceInfo .info-text {
+  font-size:12px;
+  line-height:1.4;
+}
+#profilePanel .profile-view[data-profile-view="security"] .trusted-device-card > button {
+  align-self:flex-start;
+  width:auto;
+  min-width:120px;
+  min-height:34px;
+  margin:2px 0 0 !important;
+  padding:7px 12px;
+  font-size:11px;
+}
+#profilePanel .profile-view[data-profile-view="security"] > .profile-card:nth-of-type(3) p {
+  font-size:11px !important;
+  line-height:1.4 !important;
+  margin:0 0 10px !important;
+}
+#profilePanel .profile-view[data-profile-view="security"] > .profile-card:nth-of-type(3) .info-text {
+  margin-top:8px;
+  font-size:10px;
+  line-height:1.35;
+}
+
+/* "Finish other sessions" is a secondary action, not a full-width primary button. */
+#profilePanel .profile-view[data-profile-view="devices"] > .profile-card > button[onclick*="forgetAllDevices"] {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:auto !important;
+  min-height:32px;
+  margin:10px 0 4px !important;
+  padding:6px 10px !important;
+  border-radius:9px;
+  font-size:11px;
+  line-height:1.2;
+  font-weight:650;
+}
+#profilePanel .profile-view[data-profile-view="devices"] > .profile-card > .info-text {
+  font-size:10px;
+  line-height:1.35;
+}
+
+@media (max-width:720px) {
+  #profilePanel .profile-view[data-profile-view="security"] > .profile-card {
+    padding:13px 14px;
+    margin-bottom:9px;
+    border-radius:14px;
+  }
+  #profilePanel .profile-view[data-profile-view="security"] .security-card-title {
+    gap:8px;
+    margin:0 0 8px !important;
+    padding-bottom:7px !important;
+    font-size:15px !important;
+    line-height:1.25 !important;
+  }
+  #profilePanel .profile-view[data-profile-view="security"] .security-card-title svg {
+    width:19px;
+    height:19px;
+    flex-basis:19px;
+  }
+  #profilePanel .profile-view[data-profile-view="security"] .trusted-device-card {
+    padding:11px;
+    gap:7px;
+    border-radius:12px;
+  }
+  #profilePanel .profile-view[data-profile-view="security"] #trustedDeviceInfo,
+  #profilePanel .profile-view[data-profile-view="security"] #trustedDeviceInfo .info-text {
+    font-size:11px;
+    line-height:1.35;
+  }
+  #profilePanel .profile-view[data-profile-view="security"] > .profile-card:first-of-type .btn-danger {
+    min-height:35px;
+    padding:7px 11px !important;
+    font-size:11px;
+  }
+  #profilePanel .profile-view[data-profile-view="devices"] > .profile-card > button[onclick*="forgetAllDevices"] {
+    min-height:30px;
+    padding:5px 9px !important;
+    font-size:10px;
+  }
+}
