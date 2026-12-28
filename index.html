@@ -932,7 +932,7 @@
         };
 
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithEmailLink, sendSignInLinkToEmail, isSignInWithEmailLink, updatePassword, signOut, deleteUser, sendEmailVerification, reload, onAuthStateChanged, browserLocalPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithEmailLink, sendSignInLinkToEmail, sendPasswordResetEmail, isSignInWithEmailLink, updatePassword, signOut, deleteUser, sendEmailVerification, reload, onAuthStateChanged, browserLocalPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, query, where, getDocs, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, limit, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const app = initializeApp(firebaseConfig);
@@ -1713,6 +1713,46 @@
             }
         };
 
+        window.sendPasswordChangeEmail = async () => {
+            const user = auth.currentUser;
+            const button = document.querySelector('[onclick="sendPasswordChangeEmail()"]');
+            if (!user?.email || !user.emailVerified) {
+                showMessage('profileMessage', 'Для смены пароля войдите в аккаунт и подтвердите основную почту.', true);
+                return;
+            }
+            if (button) button.disabled = true;
+            try {
+                await sendPasswordResetEmail(auth, user.email);
+                showMessage('profileMessage', 'Ссылка для смены пароля отправлена на подтверждённую почту аккаунта.', false);
+            } catch (error) {
+                console.error('Ошибка отправки письма смены пароля:', error);
+                const message = error?.code === 'auth/too-many-requests'
+                    ? 'Слишком много запросов. Подождите и попробуйте позже.'
+                    : error?.code === 'auth/network-request-failed'
+                        ? 'Нет соединения. Проверьте интернет и повторите попытку.'
+                        : 'Не удалось отправить ссылку смены пароля. Проверьте настройки Firebase Authentication и попробуйте позже.';
+                showMessage('profileMessage', message, true);
+            } finally {
+                if (button) button.disabled = false;
+            }
+        };
+
+        window.sendUnlockPasswordEmail = async () => {
+            const email = pendingEmail || localStorage.getItem(PENDING_UNLOCK_EMAIL_KEY) || '';
+            if (!email) {
+                showMessage('unlockMessage', 'Сначала укажите email или Global ID на экране входа.', true);
+                return;
+            }
+            const field = document.getElementById('loginIdentifier');
+            const previous = field?.value || '';
+            if (field) field.value = email;
+            try {
+                await window.sendPasswordRecoveryEmail();
+            } finally {
+                if (field && !field.value) field.value = previous;
+            }
+        };
+
         function validateRecoveryPassword(password, email) {
             if (password.length < 12 || password.length > 128) return 'Пароль должен содержать от 12 до 128 символов.';
             if (/\\s/.test(password)) return 'Пароль не должен содержать пробелы.';
@@ -2304,8 +2344,9 @@
                 showMessage('authMessage', 'Заполните все поля', true);
                 return;
             }
-            if (password.length < 6) {
-                showMessage('authMessage', 'Пароль должен быть минимум 6 символов', true);
+            const registrationPasswordError = validateRecoveryPassword(password, email);
+            if (registrationPasswordError) {
+                showMessage('authMessage', registrationPasswordError, true);
                 return;
             }
             if (password !== confirm) {
@@ -2651,11 +2692,27 @@
                     lastUsed: new Date()
                 };
 
+                const previousDevices = currentUserData?.trustedDevices || [];
+                const revokedTokens = new Set(currentUserData?.revokedDeviceTokens || []);
+                const revokedSignatures = new Set(currentUserData?.revokedDeviceSignatures || []);
+                previousDevices.forEach(device => {
+                    if (device.deviceToken && device.deviceToken !== newTrustedDevice.deviceToken) revokedTokens.add(device.deviceToken);
+                    if (device.deviceSignature && device.deviceSignature !== newTrustedDevice.deviceSignature) revokedSignatures.add(device.deviceSignature);
+                });
+                revokedTokens.delete(newTrustedDevice.deviceToken);
+                revokedSignatures.delete(newTrustedDevice.deviceSignature);
                 await updateDoc(doc(db, "users", currentUser.uid), {
                     trustedDevices: [newTrustedDevice],
-                    revokedDeviceTokens: arrayRemove(newTrustedDevice.deviceToken),
-                    revokedDeviceSignatures: arrayRemove(deviceSignature)
+                    revokedDeviceTokens: [...revokedTokens],
+                    revokedDeviceSignatures: [...revokedSignatures]
                 });
+                currentUserData = {
+                    ...currentUserData,
+                    trustedDevices: [newTrustedDevice],
+                    revokedDeviceTokens: [...revokedTokens],
+                    revokedDeviceSignatures: [...revokedSignatures]
+                };
+                renderDevicesList([newTrustedDevice]);
 
                 showMessage('profileMessage', '✅ Доверенное устройство изменено!', false);
             } catch (error) {
@@ -2680,13 +2737,34 @@
                     (deviceSignature && d.deviceSignature === deviceSignature) ||
                     d.fingerprint === deviceFingerprint
                 );
-                await updateDoc(doc(db, "users", currentUser.uid), {
-                    trustedDevices: currentTrusted ? [currentTrusted] : [],
-                    ...(sharedToken ? { revokedDeviceTokens: arrayRemove(sharedToken) } : {}),
-                    ...(deviceSignature ? { revokedDeviceSignatures: arrayRemove(deviceSignature) } : {})
+                const allDevices = currentUserData?.trustedDevices || [];
+                const revokedTokens = new Set(currentUserData?.revokedDeviceTokens || []);
+                const revokedSignatures = new Set(currentUserData?.revokedDeviceSignatures || []);
+                allDevices.forEach(device => {
+                    const isKept = !!currentTrusted && (
+                        (!!device.deviceToken && device.deviceToken === currentTrusted.deviceToken) ||
+                        (!!device.deviceSignature && device.deviceSignature === currentTrusted.deviceSignature)
+                    );
+                    if (isKept) return;
+                    if (device.deviceToken) revokedTokens.add(device.deviceToken);
+                    if (device.deviceSignature) revokedSignatures.add(device.deviceSignature);
                 });
-
-                showMessage('profileMessage', '✅ Все устройства забыты. Доверенное устройство осталось.', false);
+                if (sharedToken) revokedTokens.delete(sharedToken);
+                if (deviceSignature) revokedSignatures.delete(deviceSignature);
+                const remainingDevices = currentTrusted ? [currentTrusted] : [];
+                await updateDoc(doc(db, "users", currentUser.uid), {
+                    trustedDevices: remainingDevices,
+                    revokedDeviceTokens: [...revokedTokens],
+                    revokedDeviceSignatures: [...revokedSignatures]
+                });
+                currentUserData = {
+                    ...currentUserData,
+                    trustedDevices: remainingDevices,
+                    revokedDeviceTokens: [...revokedTokens],
+                    revokedDeviceSignatures: [...revokedSignatures]
+                };
+                renderDevicesList(remainingDevices);
+                showMessage('profileMessage', '✅ Остальные устройства удалены и добавлены в список отзыва.', false);
             } catch (error) {
                 showMessage('profileMessage', '❌ Ошибка: ' + error.message, true);
             }
